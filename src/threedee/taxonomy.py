@@ -4,15 +4,21 @@ A model keeps the name its pack gave it. What it gains is a meaning (an Open Eng
 picture of the thing has) and the name Etch knows it by, so another app finds the model by either app's name. Asked
 for by hand (`threedee taxonomy load`) and kept here, so nothing waits on strata-taxonomy while answering a request."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 from strata_python.assets.names import clean_name
-from strata_python.clients.taxonomy import Found, TaxonomyClient
+from strata_python.assets.store import NOT_NAMES
+from strata_python.clients.taxonomy import Found, ListItem, TaxonomyClient, WordList
+from strata_python.clients.taxonomy import missing as items_missing
 
 from threedee.library import MODELS
-from threedee.models import TAXONOMY, Alias, Concept
+from threedee.models import TAXONOMY, Alias, Concept, Model
+
+KEY_CONCEPTS = "key-concepts"  # strata-taxonomy's list of what a picture or model library should be able to show
+NOT_SOLID = ("actions", "describing", "weather")  # its groups that no single model could show
 
 
 @dataclass
@@ -58,3 +64,16 @@ def load(db: Session, client: TaxonomyClient) -> LoadResult:
             out.taken.append(f"{name!r} already means {holder[0].name}, so {concept.name} does not take it.")
     db.commit()
     return out
+
+
+def missing(db: Session, wanted: WordList, groups: Sequence[str] = ()) -> tuple[int, tuple[ListItem, ...]]:
+    """How many things on the list a model could show, and those that no approved model does. Compared by meaning first,
+    so it is only as good as the last `load`. With `groups`, only those."""
+    of = [i.fields.get("group", "") for i in wanted.items]
+    items = [i for i, g in zip(wanted.items, of, strict=True) if (g in groups if groups else g not in NOT_SOLID)]
+    shown = select(Concept).where(Concept.id.in_(select(Model.concept_id).where(Model.status == "approved")))
+    held = {c.id: c for c in db.scalars(shown)}
+    named = select(Alias).where(Alias.concept_id.in_(held), Alias.source.not_in(NOT_NAMES))
+    names = {a.text.lower(): held[a.concept_id].meaning or None for a in db.scalars(named)}
+    names |= {c.name.lower(): c.meaning or None for c in held.values()}  # its own name wins over another's alias
+    return len(items), items_missing(items, meanings={c.meaning for c in held.values() if c.meaning}, names=names)
