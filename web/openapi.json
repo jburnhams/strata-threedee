@@ -153,6 +153,10 @@
       "title": "Licence",
       "type": "string"
      },
+     "meaning": {
+      "title": "Meaning",
+      "type": "string"
+     },
      "name": {
       "title": "Name",
       "type": "string"
@@ -223,6 +227,7 @@
      "status",
      "pack",
      "aliases",
+     "meaning",
      "tags",
      "preferred",
      "sha256",

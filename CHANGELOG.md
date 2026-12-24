@@ -4,10 +4,20 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-24
 
+**The library's names are tied to the shared word lists (branch `claude/project-thread-iesqfr`)**
+Asked: get the word lists in, so this app, Etch and Flashtap use the same names. The names were typed by hand into each pack; now each thing also has the meaning and the name the other apps know it by.
+
+- **new** `src/threedee/taxonomy.py`, `cli.py`: `threedee taxonomy load` asks strata-taxonomy about every thing here and keeps its WordNet meaning and Etch's name for it. A pack's own names always win, a name that already means something else is left and printed, and a service that stops half way changes nothing.
+- `models.py` and a migration: `Concept.meaning`, and `Alias.source` (who gave the name, so a load replaces only its own).
+- `library.py`, `web/openapi.json`, `web/src/api.generated.ts`, `web/src/mocks/fixtures.ts`: a model's answer has `meaning`.
+- `pyproject.toml`: strata-python from its pull request 348 (the client), until that is released.
+- The default port is 8379: strata-taxonomy already uses 8378 (this corrects the entry below too).
+- **new** `tests/unit/test_taxonomy.py`; README, AGENTS.md and the test ledger.
+
 **The library of 3D models (branch `claude/project-thread-g4qog6`)**
 Asked: something like Etch for 3D objects and scenes, starting with simple objects for Flashtap and Etch from openly licensed packs, shown in the browser with three.js. This turns the template into that app and drops its sample (greetings, the log, the settings form). The template's own changelog is in python-app-template.
 
-- `src/app/` is now `src/threedee/`, the command `threedee`, the port 8378 and the environment prefix `THREEDEE`.
+- `src/app/` is now `src/threedee/`, the command `threedee`, the port 8379 and the environment prefix `THREEDEE`.
 - **new** `src/threedee/gltf.py`: packs a glTF and its files into one GLB, reads its geometry, and refuses what the viewer could not show.
 - **new** `thumbs.py`: stills drawn in numpy, in the viewer's opening view and light.
 - **new** `importer.py`, `packs/*.toml`: four CC0 packs, 160 models, each at a pinned commit.

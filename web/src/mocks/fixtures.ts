@@ -18,6 +18,7 @@ const shared = {
   variant: '',
   status: 'approved' as const,
   aliases: [] as string[],
+  meaning: '',
   tags: [] as string[],
   preferred: true,
   sha256: '12a256a7ebbf4fe5541700540ee4ae251c427dabd98c72fe24c413f009af9d3b',

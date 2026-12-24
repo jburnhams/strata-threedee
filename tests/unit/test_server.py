@@ -99,5 +99,5 @@ def test_system_settings_and_main(stocked: TestClient, monkeypatch: pytest.Monke
 
     runs: list[tuple[str, int, str]] = []
     monkeypatch.setattr(uvicorn, "run", lambda app, host, port, log_level: runs.append((host, port, log_level)))
-    server_app.main(["--host", "127.0.0.1", "--port", "8378"])
-    assert runs == [("127.0.0.1", 8378, "warning")]
+    server_app.main(["--host", "127.0.0.1", "--port", "8379"])
+    assert runs == [("127.0.0.1", 8379, "warning")]

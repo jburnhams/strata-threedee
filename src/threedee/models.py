@@ -43,6 +43,9 @@ class Concept(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, init=False)
     name: Mapped[str] = mapped_column(String(120), unique=True)
     category: Mapped[str] = mapped_column(String(40), index=True)
+    # What it is in Open English WordNet ("oewn-02961779-n"), as strata-taxonomy says: the id every strata app shares.
+    # Empty until `threedee taxonomy load`, and for a thing it does not know.
+    meaning: Mapped[str] = mapped_column(String(40), default="", server_default="", index=True)
 
 
 class Alias(Base):
@@ -55,6 +58,8 @@ class Alias(Base):
     text: Mapped[str] = mapped_column(String(120), unique=True)
     # "double bed" is a bed, and the double one: the alias then finds that variant.
     variant: Mapped[str] = mapped_column(String(60), default="")
+    # Who says so: "pack" (its manifest) or "taxonomy", whose names are replaced as a whole on each load.
+    source: Mapped[str] = mapped_column(String(20), default="pack", server_default="pack")
 
 
 class Model(Base):

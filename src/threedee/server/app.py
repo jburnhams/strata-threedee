@@ -1,6 +1,6 @@
 """The application server: `./threedee serve` starts the FastAPI backend and serves the built React app.
 
-    ./threedee serve [--host 127.0.0.1] [--port 8378]
+    ./threedee serve [--host 127.0.0.1] [--port 8379]
 
 From strata-python: GET /api/health, GET and PUT /api/settings, GET /api/system, /api/docs, /api/openapi.json, the
 error answers ({detail, payload}) and the web app's pages. This app's own routes:
@@ -125,4 +125,4 @@ def create_app() -> FastAPI:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    web.serve(create_app(), argv, default_port=8378, banner=f"models and records: {settings.SETTINGS.home()}")
+    web.serve(create_app(), argv, default_port=8379, banner=f"models and records: {settings.SETTINGS.home()}")
