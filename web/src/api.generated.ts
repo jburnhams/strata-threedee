@@ -310,6 +310,8 @@ export interface components {
             id: number;
             /** Licence */
             licence: string;
+            /** Meaning */
+            meaning: string;
             /** Name */
             name: string;
             /** Pack */

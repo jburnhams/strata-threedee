@@ -13,7 +13,7 @@ from importlib import resources
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 from strata_python.assets.names import clean_name, parse_tags
 from strata_python.contracts import ApiModel
@@ -22,7 +22,7 @@ from strata_python.http import Http
 
 from threedee import __version__, gltf, settings
 from threedee.library import MODELS
-from threedee.models import Alias, Concept, Model, Pack
+from threedee.models import TAXONOMY, Alias, Concept, Model, Pack
 
 LICENCES = frozenset({"CC0-1.0", "CC-BY-4.0"})  # what the library takes: free to change, sell and pass on
 Name = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9 '-]*$", max_length=120)]
@@ -157,7 +157,9 @@ def load(db: Session, slug: str, m: Manifest, read: gltf.Read) -> ImportResult:
 
 
 def _concept(db: Session, e: Entry, out: ImportResult) -> Concept:
-    """The concept an entry's name means (its own name, or one it is an alias of), with the entry's aliases added."""
+    """The concept an entry's name means (its own name, or one it is an alias of), with the entry's aliases added.
+    A name strata-taxonomy gave steps aside for a pack's, so an import does the same before and after a taxonomy load."""
+    db.execute(delete(Alias).where(Alias.source == TAXONOMY, Alias.text.in_([clean_name(e.name), *e.aliases])))
     found = MODELS.named(db, e.name)
     concept = found[0] if found else None
     if concept is None:

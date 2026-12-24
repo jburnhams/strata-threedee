@@ -14,6 +14,8 @@ cd web && npm ci && npm run build    # the web app
 uv run threedee serve                # http://127.0.0.1:8379/
 ```
 
+`threedee taxonomy load` then gives each thing its meaning, and the name Etch has for it, from a running strata-taxonomy (`STRATA_TAXONOMY_URL`).
+
 `threedee import SLUG --folder DIR` reads a pack from a checkout instead. `threedee packs` lists the packs and `threedee search chopped carrot` looks through what was imported.
 
 ## For another app

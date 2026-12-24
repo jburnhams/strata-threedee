@@ -16,6 +16,8 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, MappedAsDataclass, mapped_co
 from strata_python.assets.store import AliasRow, AssetRow, ConceptRow, DecisionRow
 from strata_python.db import NAMING_CONVENTION
 
+TAXONOMY = "taxonomy"  # the source of a name strata-taxonomy gave; a pack's own names always win over one
+
 
 class Base(MappedAsDataclass, DeclarativeBase):
     # Written out rather than `make_base()`: ty refuses a function's result as a base class. The shared naming convention
@@ -43,10 +45,14 @@ class Concept(ConceptRow, Base):
 
     __tablename__ = "concepts"
 
+    # What it is in Open English WordNet ("oewn-02961779-n"), as strata-taxonomy says: the id every strata app shares.
+    # Empty until `threedee taxonomy load`, and for a thing it does not know.
+    meaning: Mapped[str] = mapped_column(String(40), default="", server_default="", index=True)
+
 
 class Alias(AliasRow, Base):
     """Another name for a concept. A text means one concept only, so a lookup never has to choose. One can stand for a
-    variant: "double bed" is a bed, tagged double."""
+    variant: "double bed" is a bed, tagged double. `source` is "pack", or `TAXONOMY` for what a load gave and replaces."""
 
     __tablename__ = "aliases"
     __table_args__ = (UniqueConstraint("text", name="uq_aliases_text"),)

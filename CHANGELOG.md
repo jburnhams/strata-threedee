@@ -4,6 +4,16 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-24
 
+**The library's names are tied to the shared word lists (branch `claude/project-thread-iesqfr`)**
+Asked: get the word lists in, so this app, Etch and Flashtap use the same names. The names were typed by hand into each pack; now each thing also has the meaning and the name the other apps know it by.
+
+- **new** `src/threedee/taxonomy.py`, `cli.py`: `threedee taxonomy load` asks strata-taxonomy about every thing here and keeps its WordNet meaning and Etch's name for it. A pack's own names always win, a name that already means something else is left and printed, and a service that stops half way changes nothing.
+- `models.py` and a migration: `Concept.meaning`. A load's names have the source `taxonomy`, so it replaces only its own.
+- `importer.py`: a pack's name takes the place of one a load gave, so importing gives the same library before and after a load.
+- `library.py`, `web/openapi.json`, `web/src/api.generated.ts`, `web/src/mocks/fixtures.ts`: a model's answer has `meaning`.
+- `uv.lock`: strata-python 1.0.37.
+- **new** `tests/unit/test_taxonomy.py`; README, AGENTS.md and the test ledger.
+
 **The library of 3D models (branch `claude/project-thread-g4qog6`)**
 Asked: something like Etch for 3D objects and scenes, starting with simple objects for Flashtap and Etch from openly licensed packs, shown in the browser with three.js. This turns the template into that app and drops its sample (greetings, the log, the settings form). The template's own changelog is in python-app-template.
 

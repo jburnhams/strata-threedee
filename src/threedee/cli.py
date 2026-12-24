@@ -1,5 +1,5 @@
 """Command line. From strata-python: `doctor`, `set`, `serve` and `openapi`. The app's own: `packs` lists the packs that
-can be imported, `import` brings them in, `search` and `get` find models."""
+can be imported, `import` brings them in, `search` and `get` find models, `taxonomy load` ties their names to the words the other apps use."""
 
 import argparse
 import json
@@ -9,8 +9,9 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
 from strata_python import cli as shared
+from strata_python.clients.taxonomy import Rejected, TaxonomyClient, Unavailable
 
-from threedee import __version__, db, importer, library, settings
+from threedee import __version__, db, importer, library, settings, taxonomy
 
 if TYPE_CHECKING:
     from fastapi import FastAPI
@@ -55,6 +56,21 @@ def cmd_import(args: argparse.Namespace) -> int:
     return 1 if skipped else 0
 
 
+def cmd_taxonomy_load(_args: argparse.Namespace) -> int:
+    client = TaxonomyClient(app="threedee")
+    with db.session() as s:
+        try:
+            r = taxonomy.load(s, client)
+        except (Unavailable, Rejected) as e:
+            sys.exit(f"strata-taxonomy at {client.url()} did not answer, so nothing was changed: {e}")
+    print(f"{r.concepts} things: {r.meanings} have a meaning, {r.names} other names")
+    for line in r.unknown:
+        print(f"  no meaning for {line!r}", file=sys.stderr)
+    for line in r.taken:
+        print(f"  {line}", file=sys.stderr)
+    return 0
+
+
 def cmd_search(args: argparse.Namespace) -> int:
     with db.session() as s:
         found = library.page(s, " ".join(args.words), limit=args.limit)
@@ -87,6 +103,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     i.add_argument("pack", nargs="*")
     i.add_argument("--folder", help="read from a checkout of the pack's repository instead of GitHub")
     i.set_defaults(fn=cmd_import)
+    t = sub.add_parser("taxonomy", help="the names and meanings the strata apps share")
+    tsub = t.add_subparsers(dest="taxonomy_cmd", required=True)
+    tl = tsub.add_parser("load", help="take each thing's meaning and other names from strata-taxonomy")
+    tl.set_defaults(fn=cmd_taxonomy_load)
     f = sub.add_parser("search", help="find approved models by words")
     f.add_argument("words", nargs="*")
     f.add_argument("--limit", type=int, default=60)

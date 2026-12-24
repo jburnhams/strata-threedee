@@ -36,6 +36,7 @@ class ModelDetail(ModelSummary):
     """One model with where it came from and what is in it."""
 
     aliases: list[str]
+    meaning: str  # an Open English WordNet id, the same one in every strata app; empty when nobody has said
     tags: list[str]
     preferred: bool
     answers: bool  # whether an app that asks for its name (and variant) is given this one
@@ -127,6 +128,7 @@ def detail(db: Session, model_id: int) -> ModelDetail:
     return ModelDetail(
         **_summary(m, c, p).model_dump(),
         aliases=list(db.scalars(select(Alias.text).where(Alias.concept_id == c.id).order_by(Alias.text))),
+        meaning=c.meaning,
         tags=c.tags.split(),
         preferred=m.preferred,
         answers=given is not None and given.id == m.id,
