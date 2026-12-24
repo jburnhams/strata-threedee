@@ -1,42 +1,43 @@
 import { readFileSync } from 'node:fs'
 import { colorSchemeScript, format } from 'strata-react'
 import { describe, expect, it } from 'vite-plus/test'
-import { greetingProblem } from '../../src/api'
-import { initialMessages, makeMessages, systemNearlyFull, systemStatus } from '../../src/mocks/fixtures'
-import { messagePage } from '../../src/mocks/handlers'
-import { describeLatest, favouriteWord } from '../../src/screens/GreetingsScreen'
+import { fullName, namedPath } from '../../src/api'
+import { facetsOf, library, longLibrary, systemNearlyFull, systemStatus } from '../../src/mocks/fixtures'
+import { modelPage } from '../../src/mocks/handlers'
+import { describeLibrary } from '../../src/screens/LibraryScreen'
+import { describeModel, sizeWords } from '../../src/screens/ModelScreen'
 import { describeDisk, homeDisk, ofSize } from '../../src/screens/SystemScreen'
 
-describe('api helpers', () => {
-  it("says what is wrong with a name or greeting that is too long, in the server's words, and nothing otherwise", () => {
-    expect(greetingProblem('name', 'Ada')).toBeUndefined()
-    expect(greetingProblem('name', `  ${'x'.repeat(120)}  `)).toBeUndefined()
-    expect(greetingProblem('name', 'x'.repeat(121))).toBe('Use at most 120 characters for the name; this is 121.')
-    expect(greetingProblem('greeting', 'g'.repeat(61))).toBe('Use at most 60 characters for the greeting; this is 61.')
+describe('a model in words', () => {
+  it('has a name with its variant, and the path an app asks for it by', () => {
+    expect(fullName({ name: 'tree', variant: '' })).toBe('tree')
+    expect(fullName({ name: 'tree', variant: 'autumn' })).toBe('tree, autumn')
+    expect(namedPath({ name: 'pine tree', variant: '' })).toBe('/api/v1/models/pine%20tree/model.glb')
+    expect(namedPath({ name: 'tree', variant: 'in autumn' })).toBe('/api/v1/models/tree/model.glb?variant=in%20autumn')
+  })
+
+  it('says whether an app is given it', () => {
+    const [given, , , , another, waiting, rejected, replaced] = library
+    expect(describeModel(given)).toBe('An app that asks for “tree” is given this one.')
+    expect(describeModel(another)).toBe('It is approved, but another model is given for “tree”.')
+    expect(describeModel(waiting)).toMatch(/^No one has decided/)
+    expect(describeModel(rejected)).toMatch(/^It was rejected/)
+    expect(describeModel(replaced)).toMatch(/newer version/)
+  })
+
+  it('gives a size only where the file knows it', () => {
+    expect(sizeWords({ width: 0.65, height: 0.2, depth: 1.5, real_size: true })).toBe('65 × 20 × 150 cm')
+    expect(sizeWords({ width: 12, height: 20.25, depth: 9, real_size: true })).toBe('12 × 20.3 × 9 m')
+    expect(sizeWords({ width: 0.65, height: 0.2, depth: 1.5, real_size: false })).toBeNull()
   })
 })
 
-describe('the Greetings finding and figures', () => {
-  it('counts greetings and people and names the latest', () => {
-    const two = [
-      { id: 2, name: 'Ada', greeting: 'Hi', message: 'Hi, Ada!', created: '2026-11-09T09:12:00Z' },
-      {
-        id: 1,
-        name: 'Ada',
-        greeting: 'Hello',
-        message: 'Hello, Ada!',
-        created: '2026-11-08T09:12:00Z',
-      },
-    ]
-    expect(describeLatest(two)).toBe(
-      `${format.count(2, 'greeting')} to ${format.count(1, 'person', 'people')}. The latest, “Hi, Ada!”, went out on ${format.dateTime('2026-11-09T09:12:00Z')}.`,
+describe('the Library finding', () => {
+  it('counts models, things and packs, or says how to begin', () => {
+    expect(describeLibrary(facetsOf(library))).toBe(
+      `${format.count(5, 'model')} of ${format.count(3, 'thing')}, from ${format.count(2, 'pack')}.`,
     )
-    expect(describeLatest([])).toBe('No greetings have gone out yet. Send the first one below.')
-  })
-
-  it('finds the most used greeting word', () => {
-    expect(favouriteWord(initialMessages)).toEqual({ word: 'Hello', times: 4 })
-    expect(favouriteWord([])).toBeUndefined()
+    expect(describeLibrary(facetsOf([]))).toMatch(/Run “threedee import”/)
   })
 })
 
@@ -51,7 +52,7 @@ describe('the System finding', () => {
     ).toBeUndefined()
     expect(ofSize(301.6e9, 512e9)).toBe(`${format.bytes(301.6e9, 'GB')} of ${format.bytes(512e9, 'GB')}`)
     expect(describeDisk(systemStatus)).toBe(`Everything is running. The data disk is 59% full, with ${format.bytes(210.4e9)} free.`)
-    expect(describeDisk(systemNearlyFull)).toMatch(/^The data disk is 96% full, .* Free space before greetings stop saving\.$/)
+    expect(describeDisk(systemNearlyFull)).toMatch(/^The data disk is 96% full, .* Free space before the next import\.$/)
     const filling = {
       ...systemStatus,
       folders: [{ name: 'home', path: '/x', exists: true, total_bytes: 100, free_bytes: 15 }],
@@ -67,20 +68,14 @@ describe('the System finding', () => {
 })
 
 describe('the mock server', () => {
-  it("pages the log after a cursor with the server's own next, as greet.page does", () => {
-    const log = makeMessages(5) // ids 5..1, newest first
-    const url = (q: string) => `http://x/api/messages/page?${q}`
-    expect(messagePage(url('limit=2'), log)).toEqual({
-      items: log.slice(0, 2),
-      next: '4',
-      total: null,
-    })
-    expect(messagePage(url('after=2&limit=2'), log)).toEqual({
-      items: log.slice(4),
-      next: null,
-      total: null,
-    })
-    expect(messagePage(url(''), log).items).toHaveLength(5)
+  it('pages after the last id held and finds every word somewhere, as library.page does', () => {
+    const ids = (q: string, from = library) => modelPage(`http://x/api/models?${q}`, from).items.map(m => m.id)
+    expect(ids('')).toEqual([1, 2, 3, 4, 5])
+    expect(ids('q=autumn+tree')).toEqual([2])
+    expect(ids('status=rejected')).toEqual([7])
+    expect(ids('category=food&pack=low-poly')).toEqual([4])
+    expect(modelPage('http://x/?limit=48&after=48', longLibrary).next).toBe('96')
+    expect(modelPage('http://x/?limit=48&after=96', longLibrary)).toMatchObject({ items: { length: 4 }, next: null })
   })
 })
 

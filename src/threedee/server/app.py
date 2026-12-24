@@ -1,0 +1,124 @@
+"""The application server: `./threedee serve` starts the FastAPI backend and serves the built React app.
+
+    ./threedee serve [--host 127.0.0.1] [--port 8379]
+
+From strata-python: GET /api/health, GET and PUT /api/settings, GET /api/system, /api/docs, /api/openapi.json, the
+error answers ({detail, payload}) and the web app's pages. This app's own routes:
+
+    GET  /api/models?q=&category=&pack=&status=&after=&limit=   one page of the library (a Page: items, next)
+    GET  /api/models/facets                 counts and packs, for the filters
+    GET  /api/models/{id}                   one model, with its maker, licence and size
+    GET  /api/models/{id}/model.glb         its file      (an id always means the same bytes, so both are kept for good)
+    GET  /api/models/{id}/still.png         its thumbnail
+    POST /api/models/{id}/decision {action, note}   approve, reject or reopen it, or prefer it for its name
+
+For the other apps, by name (404 when there is none, so the caller can use a picture instead):
+
+    GET  /api/v1/models/{name}/meta?variant=
+    GET  /api/v1/models/{name}/model.glb?variant=
+    GET  /api/v1/models/{name}/still.png?variant=
+
+Every other path serves the web app (`server/static/index.html` when built with `cd web && npm run build`, else the
+plain stand-in `landing.html`). The routes are typed, so `./threedee openapi` writes `web/openapi.json` and the web
+app's types are generated from it."""
+
+import os
+from collections.abc import Sequence
+from typing import Annotated, Any
+
+from fastapi import FastAPI, Query
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+from strata_python import web
+from strata_python.contracts import Page
+from strata_python.db.web import DbSession, add_database
+
+from threedee import __version__, db, library, settings, system
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+STATIC = os.path.join(HERE, "static")
+LANDING = os.path.join(HERE, "landing.html")
+COMMIT = web.source_commit(__file__)  # None when installed from a wheel
+
+FOREVER = "public, max-age=31536000, immutable"  # a model's id never comes to mean other bytes
+BY_NAME = "public, max-age=300"  # a name's answer can change when a person prefers another model
+GLB, PNG = "model/gltf-binary", "image/png"
+
+
+def _binary(media_type: str) -> dict[int | str, dict[str, Any]]:
+    return {200: {"content": {media_type: {"schema": {"type": "string", "format": "binary"}}}}}
+
+
+class DecisionIn(BaseModel):
+    action: library.Action
+    note: str = ""
+
+
+def create_app() -> FastAPI:
+    app = web.base_app("strata-threedee", __version__, settings.SETTINGS, commit=COMMIT)
+    web.add_error_handlers(app)  # a ValueError answers 400 and a KeyError 404: no try/except in the routes
+    records = add_database(app, db.PROJECT, default=db.default_url)
+
+    # Annotated with its model, so the schema's StrataThreedeeSystemInfo lists these fields and the web types have them.
+    def numbers() -> system.AppNumbers:
+        with Session(records.engine()) as s:
+            n = library.facets(s).models
+        return system.AppNumbers(models=n, home_bytes=system.folder_bytes(settings.SETTINGS.home()))
+
+    web.add_system(app, __version__, commit=COMMIT, folders={"home": settings.SETTINGS.home}, extra=numbers)
+
+    @app.get("/api/models")
+    def get_models(
+        s: DbSession,
+        q: str = "",
+        category: str = "",
+        pack: str = "",
+        status: library.Status = "approved",
+        after: int | None = None,
+        limit: Annotated[int, Query(ge=1, le=200)] = 60,
+    ) -> Page[library.ModelSummary]:
+        return library.page(s, q, category, pack, status, after, limit)
+
+    @app.get("/api/models/facets")
+    def get_facets(s: DbSession) -> library.Facets:
+        return library.facets(s)
+
+    @app.get("/api/models/{model_id}")
+    def get_model(model_id: int, s: DbSession) -> library.ModelDetail:
+        return library.detail(s, model_id)
+
+    @app.get("/api/models/{model_id}/model.glb", response_class=FileResponse, responses=_binary(GLB))
+    def get_file(model_id: int, s: DbSession) -> FileResponse:
+        path = library.glb_path(library.sha_of(s, model_id))
+        return FileResponse(path, media_type=GLB, headers={"Cache-Control": FOREVER})
+
+    @app.get("/api/models/{model_id}/still.png", response_class=FileResponse, responses=_binary(PNG))
+    def get_still(model_id: int, s: DbSession) -> FileResponse:
+        path = library.still_path(library.sha_of(s, model_id))
+        return FileResponse(path, media_type=PNG, headers={"Cache-Control": FOREVER})
+
+    @app.post("/api/models/{model_id}/decision")
+    def post_decision(model_id: int, b: DecisionIn, s: DbSession) -> library.ModelDetail:
+        return library.decide(s, model_id, b.action, b.note)
+
+    @app.get("/api/v1/models/{name}/meta")
+    def get_named(name: str, s: DbSession, variant: str = "") -> library.ModelDetail:
+        return library.find(s, name, variant)
+
+    @app.get("/api/v1/models/{name}/model.glb", response_class=FileResponse, responses=_binary(GLB))
+    def get_named_file(name: str, s: DbSession, variant: str = "") -> FileResponse:
+        path = library.glb_path(library.find(s, name, variant).sha256)
+        return FileResponse(path, media_type=GLB, headers={"Cache-Control": BY_NAME})
+
+    @app.get("/api/v1/models/{name}/still.png", response_class=FileResponse, responses=_binary(PNG))
+    def get_named_still(name: str, s: DbSession, variant: str = "") -> FileResponse:
+        path = library.still_path(library.find(s, name, variant).sha256)
+        return FileResponse(path, media_type=PNG, headers={"Cache-Control": BY_NAME})
+
+    web.add_web(app, STATIC, LANDING)  # last: its catch-all serves the web app at every other path
+    return app
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    web.serve(create_app(), argv, default_port=8379, banner=f"models and records: {settings.SETTINGS.home()}")

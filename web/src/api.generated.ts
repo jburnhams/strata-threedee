@@ -20,15 +20,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/hello": {
+    "/api/models": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get Hello */
-        get: operations["get_hello_api_hello_get"];
+        /** Get Models */
+        get: operations["get_models_api_models_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -37,34 +37,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/messages": {
+    "/api/models/facets": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get Messages */
-        get: operations["get_messages_api_messages_get"];
-        put?: never;
-        /** Post Message */
-        post: operations["post_message_api_messages_post"];
-        /** Delete Messages */
-        delete: operations["delete_messages_api_messages_delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/messages/page": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Messages Page */
-        get: operations["get_messages_page_api_messages_page_get"];
+        /** Get Facets */
+        get: operations["get_facets_api_models_facets_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -73,7 +54,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/messages/{message_id}": {
+    "/api/models/{model_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Model */
+        get: operations["get_model_api_models__model_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/{model_id}/decision": {
         parameters: {
             query?: never;
             header?: never;
@@ -82,9 +80,43 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** Post Decision */
+        post: operations["post_decision_api_models__model_id__decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/{model_id}/model.glb": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get File */
+        get: operations["get_file_api_models__model_id__model_glb_get"];
+        put?: never;
         post?: never;
-        /** Delete Message */
-        delete: operations["delete_message_api_messages__message_id__delete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/{model_id}/still.png": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Still */
+        get: operations["get_still_api_models__model_id__still_png_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -125,24 +157,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/models/{name}/meta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Named */
+        get: operations["get_named_api_v1_models__name__meta_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/models/{name}/model.glb": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Named File */
+        get: operations["get_named_file_api_v1_models__name__model_glb_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/models/{name}/still.png": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Named Still */
+        get: operations["get_named_still_api_v1_models__name__still_png_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** AppSettings */
-        AppSettings: {
-            /** Greeting */
-            greeting: string;
+        /** DecisionIn */
+        DecisionIn: {
             /**
-             * Style
+             * Action
              * @enum {string}
              */
-            style: "excited" | "calm";
+            action: "approve" | "reject" | "reopen" | "prefer";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
         };
-        /** Cleared */
-        Cleared: {
-            /** Cleared */
-            cleared: number;
+        /**
+         * DecisionOut
+         * @description One decision. `actor` is the label recorded, never a claim about who a person is.
+         */
+        DecisionOut: {
+            /** Actor */
+            actor: string;
+            /**
+             * Created
+             * Format: date-time
+             */
+            created: string;
+            /** Note */
+            note: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "candidate" | "approved" | "rejected" | "superseded";
+        };
+        /**
+         * Facets
+         * @description What the library holds, for its filters. Counts are of approved models.
+         */
+        Facets: {
+            /** Categories */
+            categories: {
+                [key: string]: number;
+            };
+            /** Concepts */
+            concepts: number;
+            /** Models */
+            models: number;
+            /** Packs */
+            packs: components["schemas"]["PackOut"][];
         };
         /**
          * Folder
@@ -160,86 +277,113 @@ export interface components {
             /** Total Bytes */
             total_bytes: number | null;
         };
-        /**
-         * Greeting
-         * @description A formatted greeting.
-         */
-        Greeting: {
-            /** Greeting */
-            greeting: string;
-            /** Message */
-            message: string;
-            /** Name */
-            name: string;
-        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
-        /** MessageIn */
-        MessageIn: {
-            /** Greeting */
-            greeting?: string | null;
-            /**
-             * Name
-             * @default World
-             */
-            name: string;
-        };
-        /** Page[Sent] */
-        Page_Sent_: {
-            /** Items */
-            items: components["schemas"]["Sent"][];
-            /** Next */
-            next: string | null;
-            /** Total */
-            total: number | null;
-        };
-        /** PythonAppTemplateSystemInfo */
-        PythonAppTemplateSystemInfo: {
-            /** Commit */
-            commit: string | null;
-            /** Folders */
-            folders: components["schemas"]["Folder"][];
-            /** Greetings */
-            greetings: number;
-            /** Home Bytes */
-            home_bytes: number;
-            /** Platform */
-            platform: string;
-            /** Python */
-            python: string;
-            /** Services */
-            services: components["schemas"]["ServiceStatus"][];
-            /**
-             * Started At
-             * Format: date-time
-             */
-            started_at: string;
-            /** Version */
-            version: string;
-        } & {
-            [key: string]: unknown;
-        };
         /**
-         * Sent
-         * @description A greeting that was sent and kept. Ids grow with time and are never reused.
+         * ModelDetail
+         * @description One model with where it came from and what is in it.
          */
-        Sent: {
+        ModelDetail: {
+            /** Aliases */
+            aliases: string[];
+            /** Answers */
+            answers: boolean;
+            /** Author */
+            author: string;
+            /** Category */
+            category: string;
             /**
              * Created
              * Format: date-time
              */
             created: string;
-            /** Greeting */
-            greeting: string;
+            /** Decisions */
+            decisions: components["schemas"]["DecisionOut"][];
+            /** Depth */
+            depth: number;
+            /** Height */
+            height: number;
             /** Id */
             id: number;
-            /** Message */
-            message: string;
+            /** Licence */
+            licence: string;
             /** Name */
             name: string;
+            /** Pack */
+            pack: string;
+            /** Pack Title */
+            pack_title: string;
+            /** Preferred */
+            preferred: boolean;
+            /** Real Size */
+            real_size: boolean;
+            /** Sha256 */
+            sha256: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Source */
+            source: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "candidate" | "approved" | "rejected" | "superseded";
+            /** Tags */
+            tags: string[];
+            /** Triangles */
+            triangles: number;
+            /** Variant */
+            variant: string;
+            /** Width */
+            width: number;
+        };
+        /**
+         * ModelSummary
+         * @description A model in a list. Its file and its still are at `/api/models/{id}/model.glb` and `/api/models/{id}/still.png`.
+         */
+        ModelSummary: {
+            /** Category */
+            category: string;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Pack */
+            pack: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "candidate" | "approved" | "rejected" | "superseded";
+            /** Variant */
+            variant: string;
+        };
+        /** PackOut */
+        PackOut: {
+            /** Author */
+            author: string;
+            /** Home */
+            home: string;
+            /** Licence */
+            licence: string;
+            /** Models */
+            models: number;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+        };
+        /** Page[ModelSummary] */
+        Page_ModelSummary_: {
+            /** Items */
+            items: components["schemas"]["ModelSummary"][];
+            /** Next */
+            next: string | null;
+            /** Total */
+            total: number | null;
         };
         /**
          * ServiceStatus
@@ -257,6 +401,34 @@ export interface components {
             /** Version */
             version: string | null;
         };
+        /** StrataThreedeeSystemInfo */
+        StrataThreedeeSystemInfo: {
+            /** Commit */
+            commit: string | null;
+            /** Folders */
+            folders: components["schemas"]["Folder"][];
+            /** Home Bytes */
+            home_bytes: number;
+            /** Models */
+            models: number;
+            /** Platform */
+            platform: string;
+            /** Python */
+            python: string;
+            /** Services */
+            services: components["schemas"]["ServiceStatus"][];
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Version */
+            version: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** ThreedeeSettings */
+        ThreedeeSettings: Record<string, never>;
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -301,114 +473,13 @@ export interface operations {
             };
         };
     };
-    get_hello_api_hello_get: {
+    get_models_api_models_get: {
         parameters: {
             query?: {
-                name?: string;
-                greeting?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Greeting"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_messages_api_messages_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Sent"][];
-                };
-            };
-        };
-    };
-    post_message_api_messages_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MessageIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Sent"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_messages_api_messages_delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Cleared"];
-                };
-            };
-        };
-    };
-    get_messages_page_api_messages_page_get: {
-        parameters: {
-            query?: {
+                q?: string;
+                category?: string;
+                pack?: string;
+                status?: "candidate" | "approved" | "rejected" | "superseded";
                 after?: number | null;
                 limit?: number;
             };
@@ -424,7 +495,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_Sent_"];
+                    "application/json": components["schemas"]["Page_ModelSummary_"];
                 };
             };
             /** @description Validation Error */
@@ -438,12 +509,32 @@ export interface operations {
             };
         };
     };
-    delete_message_api_messages__message_id__delete: {
+    get_facets_api_models_facets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Facets"];
+                };
+            };
+        };
+    };
+    get_model_api_models__model_id__get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                message_id: number;
+                model_id: number;
             };
             cookie?: never;
         };
@@ -455,7 +546,104 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Sent"];
+                    "application/json": components["schemas"]["ModelDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_decision_api_models__model_id__decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                model_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_file_api_models__model_id__model_glb_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                model_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "model/gltf-binary": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_still_api_models__model_id__still_png_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                model_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
                 };
             };
             /** @description Validation Error */
@@ -484,7 +672,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AppSettings"];
+                    "application/json": components["schemas"]["ThreedeeSettings"];
                 };
             };
         };
@@ -510,7 +698,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AppSettings"];
+                    "application/json": components["schemas"]["ThreedeeSettings"];
                 };
             };
             /** @description Validation Error */
@@ -539,7 +727,106 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PythonAppTemplateSystemInfo"];
+                    "application/json": components["schemas"]["StrataThreedeeSystemInfo"];
+                };
+            };
+        };
+    };
+    get_named_api_v1_models__name__meta_get: {
+        parameters: {
+            query?: {
+                variant?: string;
+            };
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_named_file_api_v1_models__name__model_glb_get: {
+        parameters: {
+            query?: {
+                variant?: string;
+            };
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "model/gltf-binary": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_named_still_api_v1_models__name__still_png_get: {
+        parameters: {
+            query?: {
+                variant?: string;
+            };
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

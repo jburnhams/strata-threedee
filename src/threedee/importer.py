@@ -1,0 +1,175 @@
+"""Bringing a pack into the library.
+
+A pack is a TOML file in `packs/`: where the files are (a GitHub repository at one commit), who made them, the licence,
+and which of its files are what. The files themselves are never in this repository; `load` fetches them (or reads a
+folder), packs each into one GLB and records it. Imported models are approved: a person chose each line of the list.
+
+Run again it adds what is new and changes nothing else. A file whose bytes changed at a newer revision becomes a new
+model and the old one is superseded, so an id always means the same bytes; a model a person rejected stays rejected."""
+
+import os
+import tomllib
+from importlib import resources
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+from strata_python.assets.names import clean_name, parse_tags
+from strata_python.contracts import ApiModel
+from strata_python.files import inside
+from strata_python.http import Http
+
+from threedee import __version__, gltf, settings
+from threedee.library import MODELS
+from threedee.models import Alias, Concept, Model, Pack
+
+LICENCES = frozenset({"CC0-1.0", "CC-BY-4.0"})  # what the library takes: free to change, sell and pass on
+Name = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9 '-]*$", max_length=120)]
+
+
+class _Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # a misspelt key in a manifest is an error, not a missing fact
+
+
+class Entry(_Strict):
+    """One file of a pack and what it is."""
+
+    name: Name
+    file: str
+    category: Name
+    variant: str = Field(default="", max_length=60)
+    aliases: list[Name] = []
+    tags: str = ""
+    author: str = ""  # when the pack gathers several makers' work
+    source: str = ""
+
+
+class Manifest(_Strict):
+    title: str
+    author: str
+    licence: str
+    home: str
+    repo: str
+    revision: str = Field(pattern=r"^[0-9a-f]{40}$")  # a commit, never a branch: the same import gives the same files
+    folder: str
+    ext: str
+    real_size: bool = (
+        False  # said only of a pack whose sizes were checked: most are made to look right together, not to scale
+    )
+    models: list[Entry]
+
+
+class ImportResult(ApiModel):
+    added: int
+    replaced: int
+    already_there: int
+    skipped: list[str]
+
+
+def packs() -> dict[str, Manifest]:
+    """The packs the library knows, by slug."""
+    folder = resources.files("threedee") / "packs"
+    found = {p.name.removesuffix(".toml"): p for p in folder.iterdir() if p.name.endswith(".toml")}
+    return {slug: Manifest.model_validate(tomllib.loads(found[slug].read_text("utf-8"))) for slug in sorted(found)}
+
+
+def from_github(m: Manifest, base: str = "https://raw.githubusercontent.com") -> gltf.Read:
+    """Reads the pack's files from GitHub at its revision. Files are kept for the import: a pack shares one texture."""
+    http = Http(f"strata-threedee/{__version__}", min_interval=0.02)
+    kept: dict[str, bytes] = {}
+
+    def read(path: str) -> bytes:
+        if path not in kept:
+            kept[path] = http.get(f"{base}/{m.repo}/{m.revision}/{m.folder}/{path}").raise_for_status().body
+        return kept[path]
+
+    return read
+
+
+def from_folder(m: Manifest, checkout: str) -> gltf.Read:
+    """Reads them from a checkout of the pack's repository instead."""
+
+    def read(path: str) -> bytes:
+        with open(inside(os.path.join(checkout, m.folder), path), "rb") as f:
+            return f.read()
+
+    return read
+
+
+def load(db: Session, slug: str, m: Manifest, read: gltf.Read) -> ImportResult:
+    """Import a pack. A file that cannot be read or kept is skipped with the reason; the rest go in."""
+    if m.licence not in LICENCES:
+        raise ValueError(f"{slug} is {m.licence}; the library only keeps {' and '.join(sorted(LICENCES))}.")
+    pack = db.scalar(select(Pack).where(Pack.slug == slug))
+    if pack is None:
+        pack = Pack(slug, m.title, m.author, m.licence, m.home, m.revision)
+        db.add(pack)
+    pack.title, pack.author, pack.licence, pack.home, pack.revision = m.title, m.author, m.licence, m.home, m.revision
+    db.flush()
+    out = ImportResult(added=0, replaced=0, already_there=0, skipped=[])
+    for e in m.models:
+        try:
+            data = gltf.pack(read(e.file + m.ext), read)
+            facts = gltf.Glb(data)
+        except (ValueError, OSError, RuntimeError) as err:  # RuntimeError: strata-python's HttpError
+            out.skipped.append(f"{e.file}: {err}")
+            continue
+        concept = _concept(db, e, out)
+        sha = settings.files().put(data, ".glb")
+        old = list(db.scalars(select(Model).where(Model.pack_id == pack.id, Model.source_ref == e.file)))
+        if any(o.sha256 == sha for o in old):
+            out.already_there += 1
+            continue
+        live = [o for o in old if o.status != "superseded"]
+        turned_down = any(o.status == "rejected" for o in live)
+        inherits = any(o.preferred for o in live)
+        for o in live:
+            MODELS.record(db, o, "superseded", "Its pack has a newer version.", "import")
+        width, height, depth = facts.size
+        db.add(
+            Model(
+                concept_id=concept.id,
+                pack_id=pack.id,
+                source_ref=e.file,
+                sha256=sha,
+                tags=parse_tags([e.variant]),
+                author=e.author or m.author,
+                source=e.source or f"https://github.com/{m.repo}/blob/{m.revision}/{m.folder}/{e.file}{m.ext}",
+                # New bytes of a model somebody turned down deserve a look, not a pass.
+                status="candidate" if turned_down else "approved",
+                preferred=inherits and not turned_down,
+                size_bytes=len(data),
+                triangles=facts.triangles,
+                width=width,
+                height=height,
+                depth=depth,
+                real_size=m.real_size,
+            )
+        )
+        db.flush()
+        if live:
+            out.replaced += 1
+        else:
+            out.added += 1
+    db.commit()
+    return out
+
+
+def _concept(db: Session, e: Entry, out: ImportResult) -> Concept:
+    """The concept an entry's name means (its own name, or one it is an alias of), with the entry's aliases added."""
+    found = MODELS.named(db, e.name)
+    concept = found[0] if found else None
+    if concept is None:
+        concept = Concept(name=clean_name(e.name), category=e.category)
+        db.add(concept)
+    concept.tags = " ".join(dict.fromkeys([*concept.tags.split(), *e.tags.split()]))
+    db.flush()
+    for text in e.aliases:
+        taken = MODELS.named(db, text)
+        if taken is None:
+            db.add(Alias(concept_id=concept.id, text=text, source="pack", tags=parse_tags([e.variant])))
+            db.flush()
+        elif taken[0].id != concept.id:
+            out.skipped.append(f"{e.file}: {text!r} already means {taken[0].name}.")
+    return concept

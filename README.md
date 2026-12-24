@@ -1,49 +1,52 @@
-# python-app-template
+# strata-threedee
 
-A full-stack Python + React project template extracted from [strata-360](https://github.com/jburnhams/strata-360) and [strata-stills](https://github.com/jburnhams/strata-stills). Includes a FastAPI backend and CLI (`src/app/`), a React 19 + TypeScript frontend (`web/`) built on [strata-react](https://github.com/jburnhams/strata-react) that builds directly into the Python package, hermetic unit and integration test suites (uv run pytest + hypothesis on Python, Vitest + Testing Library + MSW on web), Storybook, screenshot tests in Chromium (`strata-visual`), ratcheting coverage gates, and multi-OS GitHub Actions CI.
+The strata apps' library of 3D models. It holds openly licensed models under plain names ("carrot", "chair", "tree, autumn"), checks and packs each into one GLB file, draws a thumbnail, and serves both to any app that asks by name. A person looks through the library in the browser, turns a model round, and approves or rejects it. It is to 3D objects what [Etch](https://github.com/jburnhams/strata-etch) is to pictures.
 
-The web app is meant to be read as well as run: each screen in `web/src/screens/` opens with the question it answers and the strata-react patterns it shows (loading, empty and error states; undoable removal; bulk selection; a cursor-paged log; a polled status page; settings with tabs in the URL; light and dark).
+Today it has 160 low-detail models of 112 things, all CC0: food, kitchen, furniture, street, vehicles, animals and plants. Rendering with Blender, models made by agents, and whole scenes come next: [docs/implementation-plan.md](docs/implementation-plan.md).
 
 ## Quick start
 
 ```bash
 uv sync                              # creates .venv from uv.lock (install uv: https://docs.astral.sh/uv/)
-uv run app doctor                         # check the environment
-uv run app hello World --save             # CLI hello world, kept in the database (~/.app/app.db)
-uv run app messages                       # the greetings kept so far
-uv run app serve                          # starts the FastAPI + React app on http://127.0.0.1:8360/
+uv run threedee import               # fetch every pack from GitHub, at a pinned commit (about a minute)
+uv run threedee get "double bed" -o bed.glb
+cd web && npm ci && npm run build    # the web app
+uv run threedee serve                # http://127.0.0.1:8379/
 ```
 
-The server code comes from [strata-python](https://github.com/jburnhams/strata-python) on PyPI (`strata-python[db]`): settings, the server skeleton, shared error answers, `/api/system`, the database layer and the CLI commands. Greetings are kept in a SQLite file in the app's home unless `STRATA_DB_URL` or `APP_DATABASE_URL` names a database (the shared Postgres in a deployment). The API is typed end to end: `uv run app openapi` writes `web/openapi.json` and `cd web && npm run api-types` turns it into `web/src/api.generated.ts`.
+`threedee import SLUG --folder DIR` reads a pack from a checkout instead. `threedee packs` lists the packs and `threedee search chopped carrot` looks through what was imported.
 
-For hot-reload frontend development, run `./app serve` in one terminal and `cd web && npm run dev` in another (Vite proxies `/api` to `127.0.0.1:8360`).
+## For another app
 
-## Using this template for a new project
+| Ask | Answer |
+|---|---|
+| `GET /api/v1/models/{name}/model.glb?variant=` | the GLB |
+| `GET /api/v1/models/{name}/still.png?variant=` | a 320 px still on a transparent ground |
+| `GET /api/v1/models/{name}/meta?variant=` | its id, size, author, licence and source, as JSON |
 
-1. Create a new repository from `python-app-template` on GitHub (or clone it).
-2. Rename `src/app` and the `./app` / `app.cmd` launchers if you want a project-specific package name, and update `pyproject.toml` (`source = ["src/<pkg>"]`), `web/vite.config.ts` (`outDir`), and the settings prefix (`Settings("app", ...)`, which names the `APP_*` variables and the `~/.app` home) in `src/<pkg>/settings.py`, `strata_env_prefix` in `pyproject.toml`, and `app = ...` and `models = ...` in `src/<pkg>/strata-db.toml`.
-3. Replace the sample records (`src/app/models.py`, then start the migrations afresh with `uv run strata-db revision -m "..."`) and the sample greeting module (`src/app/greet.py`) and screens (`web/src/screens/`) with your own, keeping the shape: one question per screen, every read through `useLoad`/`DataView`, mock handlers in `web/src/mocks/` for every endpoint.
-4. Give the app its own look: regenerate `web/src/styles/theme.generated.css` with ux-research's `palette.mjs` from seeds that come from your subject, then re-solve the status roles and faces in `theme.css` (the header of each file has the command and the checks).
-5. Rewrite the visual baselines once the screens are yours: `cd web && npm run test:visual:update`, look at every PNG, commit them.
+The name may be any the thing goes by ("aeroplane" or "airplane"). With no variant the plain one is given; a name with no approved model answers 404 with a sentence. Files by id (`/api/models/{id}/model.glb`) never change, so an app that must not see a model swapped keeps the id from `meta`. In React, draw one with `ModelViewer` from `strata-react/model`.
+
+## Where things are kept
+
+Models are files in the app's home (`~/.threedee/models/`, moved with `THREEDEE_HOME`), named by their SHA-256; what is known about them is in a database: SQLite in the same folder, unless `STRATA_DB_URL` or `THREEDEE_DATABASE_URL` names another. No model is in git: the packs are lists (`src/threedee/packs/*.toml`) of which files to take from which commit, under which names.
 
 ## Documentation
 
 | Document | What it is |
 |---|---|
-| [docs/overview.md](docs/overview.md) | The design brief: goals, architecture, layout. |
-| [docs/implementation-plan.md](docs/implementation-plan.md) | Milestones and what to build next, in order. |
-| [docs/progress.md](docs/progress.md) | The log of what was tried, measured and decided. |
+| [docs/overview.md](docs/overview.md) | The design: what is stored, how a name finds a model, how packs come in. |
+| [docs/implementation-plan.md](docs/implementation-plan.md) | What is built and what is next, in order. |
+| [docs/progress.md](docs/progress.md) | What was tried, measured and decided. |
+| [docs/deploying.md](docs/deploying.md) | Running it as a service. |
 | [AGENTS.md](AGENTS.md) | Repository conventions and commands (for people and coding agents). |
 
 ## Tests
 
 ```bash
-uv sync                                 # runtime + dev dependencies from uv.lock
-uv run pytest tests/unit --cov                 # unit tests + coverage (CI gates on fail_under in pyproject.toml)
+scripts/check                           # the whole gate (strata-check from strata-python): lockfile, ruff lint + format, pyright strict, ty, unit tests + coverage
 uv run pytest tests/integration -n auto        # CLI and HTTP API end-to-end
 uv run pytest tests/unit --pg                  # the unit suite on a throwaway Postgres (needs Postgres installed)
 uv run strata-db check                         # the migrations match the models
-scripts/check                           # the whole gate (strata-check from strata-python): lockfile, ruff lint + format, pyright strict, ty, unit tests + coverage
 cd web && npm run lint                  # Vite+: Oxfmt check, then Oxlint with type information (vp check)
 cd web && npm run api-types:check       # api.generated.ts matches web/openapi.json
 cd web && npm run test:coverage:gate    # web unit + jsdom integration tests against coverage-floor.json
@@ -51,6 +54,8 @@ cd web && npm run storybook             # every screen in every server state, on
 cd web && npm run test:visual           # build the app and Storybook, then screenshot both light and dark against tests/visual/baselines/
 ```
 
-The web app needs Node 26 (`.nvmrc`). The visual suite needs the Chromium of the pinned Playwright: `cd web && npx playwright install chromium`. Write baselines on Linux in that Chromium (as CI does); look at the diffs in `web/tests/visual/output/` before accepting any.
+The web app needs Node 26 (`.nvmrc`). See [tests/README.md](tests/README.md) and [web/tests/README.md](web/tests/README.md) for the test layout.
 
-See [tests/README.md](tests/README.md) and [web/tests/README.md](web/tests/README.md) for the test layout, hermetic fixtures, and file-ownership conventions.
+## Licences
+
+The code is this repository's. Each model keeps its maker's licence, stored with it and shown on its page; only CC0 1.0 and CC BY 4.0 are accepted. The makers of the first packs, all CC0, are in [NOTICE](NOTICE).

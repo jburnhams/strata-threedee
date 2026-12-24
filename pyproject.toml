@@ -3,38 +3,39 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "python-app-template"
-version = "0.1.0"        # the single source of truth: `app.__version__` reads it back with importlib.metadata
-description = "Full-stack Python + React application template (FastAPI, CLI, strata-react)"
+name = "strata-threedee"
+version = "0.1.0"        # the single source of truth: `threedee.__version__` reads it back with importlib.metadata
+description = "The strata apps' library of 3D models: openly licensed packs kept as GLB, found by name, shown in the browser"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     # The shared server code (settings, web serving, CLI commands, contracts, the database, the test plugin and the gate).
     # It brings FastAPI, uvicorn and pydantic at the versions it was tested with; [db] adds SQLAlchemy, Alembic and psycopg.
     # From 1.0 on only a major release may break, so cap below the next major; dependabot moves the lock inside the range.
-    "strata-python[db]>=1.0.13,<2",
+    "strata-python[db]>=1.0.36,<2",
+    "numpy>=2",       # reads a model's points and draws its thumbnail
+    "pillow>=13,<14", # reads a model's textures and writes the thumbnail; the range is strata-python's
     "tzdata; sys_platform == 'win32'",   # IANA timezone database, needed on Windows for zoneinfo
 ]
 
 [project.scripts]
-app = "app.cli:main"
+threedee = "threedee.cli:main"
 
 [dependency-groups]
 dev = [
-    "strata-python[dev]",   # ruff, pyright, ty, httpx and the pytest plugins at the versions strata-check expects
+    "strata-python[dev]>=1.0.36",   # ruff, pyright, ty, httpx and the pytest plugins at the versions strata-check expects
     "hypothesis>=6",
     "diff-cover>=9",
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/app"]
+packages = ["src/threedee"]
 # The React build is gitignored but must ship in the wheel: `cd web && npm run build` before `uv build`.
-artifacts = ["src/app/server/static/**"]
+artifacts = ["src/threedee/server/static/**"]
 
 [tool.pytest.ini_options]
 pythonpath = ["tests/utils"]
-strata_env_prefix = "APP"                 # strata-python plugin: APP_HOME and APP_DATA point into a tmp dir for every test
-strata_tuning_vars = ["APP_GREETING", "APP_STYLE"]    # removed from the environment for every test
+strata_env_prefix = "THREEDEE"            # strata-python plugin: THREEDEE_HOME points into a tmp dir for every test
 testpaths = ["tests/unit"]
 addopts = "-ra --timeout=300 --strict-markers --strict-config --import-mode=importlib"   # importlib: tests/unit and tests/integration may share file names
 filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]       # TestClient noise from the installed starlette; remove when the dependency moves on
@@ -44,7 +45,7 @@ markers = [
 ]
 
 [tool.coverage.run]
-source = ["src/app"]
+source = ["src/threedee"]
 branch = true
 omit = ["*/__main__.py"]
 
@@ -52,7 +53,7 @@ omit = ["*/__main__.py"]
 skip_empty = true
 show_missing = false
 # Measured from the unit suite only (tests/unit). Ratchet this up as coverage improves.
-fail_under = 95
+fail_under = 99
 
 [tool.ruff]
 line-length = 120
@@ -74,5 +75,13 @@ pythonVersion = "3.11"
 typeCheckingMode = "strict"
 
 [tool.strata-db]
-file = "src/app/strata-db.toml"
+file = "src/threedee/strata-db.toml"
 
+[tool.ty.environment]
+extra-paths = ["tests/utils"]
+
+[tool.uv]
+# Third-party releases must be 48 hours old before we take them (a hijacked release is usually pulled within that).
+# Our own package is exempt. Override another only with the owner's permission, with a comment saying why.
+exclude-newer = "48 hours"
+exclude-newer-package = { strata-python = false }

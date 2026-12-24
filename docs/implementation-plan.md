@@ -1,8 +1,9 @@
 # Implementation plan
 
-- [x] **M0 scaffold**: repository layout, `uv sync` setup (replaced the earlier `setup_env` scripts on 2026-11-09), `./app` and `app.cmd` launchers, `oslib.py`, `settings.py`, `doctor` CLI command.
-- [x] **M1 hello-world backend & CLI**: `greet.py` domain module, `hello` and `messages` CLI commands, FastAPI server (`server/app.py`) with `landing.html` fallback.
-- [x] **M2 React web app**: Vite + React 19 + Tailwind CSS v4 frontend (`web/`), hash router (`route.ts`), reverse-proxy-safe API client (`api.ts`), greeting and settings pages.
-- [x] **M3 test suites & CI**: hermetic pytest unit and integration suites, Vitest unit (node) and integration (jsdom + msw) suites, coverage gates, and GitHub Actions workflows (`unit.yml`, `integration.yml`).
-- [x] **M5 a thin app on the shared libraries** (2026-11-23): strata-python 0.2.6 from PyPI and strata-react 1.3.3; greetings in a database (`strata_python.db`, SQLite fallback, migrations, tested on Postgres too); typed routes, `openapi.json` and generated web types; shared error answers and System page; the plugin's fixtures instead of the template's own; Biome and oxlint on the web side.
-- [x] **M4 web app on strata-react**: the frontend rebuilt on [strata-react](https://github.com/jburnhams/strata-react) as a worked example for new apps (Greetings, Log, System, Settings screens; React Router with real paths; TanStack Query through `useLoad`; a theme generated from the subject), with Storybook and `strata-visual` screenshot tests in CI. The API gained `GET /api/system`, `GET /api/messages/page` and `DELETE /api/messages/{id}`, and serves the app at every page path.
+- [x] **1. Library and viewer**: packs of CC0 models by name, thumbnails, the API other apps use, and the Library and Model pages.
+- [ ] **2. Rendering**: Blender as a background job. Named views (front, side, three-quarter, top) at any size, as pictures Etch and Flashtap can use. GPU time is shared through strata-models.
+- [ ] **3. Models made by agents**: an agent writes a Blender script from a brief, code checks the result (size, triangles, floating parts), a second model judges the pictures, and a person approves it here.
+- [ ] **4. Scenes**: several models placed together, described as data rather than one large file.
+- [ ] **5. Movement**: animations that come with a model, and simple ones of our own.
+
+Gaps in step 1's library: no apple. Look for another CC0 pack, or make them in step 3.

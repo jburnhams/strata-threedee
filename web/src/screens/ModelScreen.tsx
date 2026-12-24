@@ -1,0 +1,145 @@
+// The one question: "Is this the model we want, and may an app be given it?" The model itself, to turn round; what
+// was decided and the buttons that change it; then what an app asks for to get it, and where it came from.
+// The viewer brings three.js, most of a megabyte that no other screen needs, so it is loaded with this page.
+import { useQueryClient } from '@tanstack/react-query'
+import { lazy, Suspense } from 'react'
+import { useParams } from 'react-router'
+import {
+  ButtonLink,
+  DataView,
+  EmptyState,
+  format,
+  PageHeader,
+  PropertyList,
+  ReviewActions,
+  Skeleton,
+  TextLink,
+  useLoad,
+} from 'strata-react'
+import { type Action, api, fullName, glbUrl, keys, type ModelDetail, namedPath, statusWords, stillUrl } from '../api'
+
+const ModelViewer = lazy(() => import('strata-react/model').then(m => ({ default: m.ModelViewer })))
+
+/** Whether an app that asks for this name is given this model, and if not, why. */
+export function describeModel(m: ModelDetail): string {
+  if (m.status === 'candidate') return 'No one has decided on it yet, so no app is given it.'
+  if (m.status === 'rejected') return 'It was rejected, so no app is given it.'
+  if (m.status === 'superseded') return 'Its pack has a newer version, so this one is kept only for apps that already use it.'
+  if (m.answers) return `An app that asks for “${fullName(m)}” is given this one.`
+  return `It is approved, but another model is given for “${fullName(m)}”.`
+}
+
+/** "65 × 20 × 50 cm" (metres from 3 m up), or nothing when the file's size says nothing about the thing's. */
+export function sizeWords(m: Pick<ModelDetail, 'width' | 'height' | 'depth' | 'real_size'>): string | null {
+  if (!m.real_size) return null
+  const sides = [m.width, m.height, m.depth]
+  const [each, unit] = Math.max(...sides) < 3 ? [100, 'cm'] : [1, 'm']
+  return `${sides.map(n => format.decimal(n * each)).join(' × ')} ${unit}`
+}
+
+export function ModelScreen() {
+  const id = Number(useParams().id)
+  const load = useLoad({ queryKey: keys.model(id), queryFn: () => api.get('/api/models/{model_id}', { path: { model_id: id } }) })
+  return (
+    <DataView
+      state={load}
+      isEmpty={() => false}
+      skeleton={<ModelSkeleton />}
+      empty={<EmptyState title="No such model">The library has no model with that number.</EmptyState>}
+    >
+      {m => <ModelView key={m.id} m={m} />}
+    </DataView>
+  )
+}
+
+function ModelSkeleton() {
+  return (
+    <div className="grid gap-8" aria-hidden>
+      <Skeleton className="h-16 w-64" />
+      <Skeleton className="aspect-square w-full max-w-md" />
+    </div>
+  )
+}
+
+function ModelView({ m }: { m: ModelDetail }) {
+  // DataView puts one element between the shell's grid and these, so the gap between them is set again here.
+  return (
+    <div className="grid gap-8">
+      <PageHeader title={fullName(m)} scope={statusWords[m.status]} finding={{ text: describeModel(m) }} />
+      <div className="grid items-start gap-8 md:grid-cols-2">
+        <Suspense fallback={<Skeleton className="aspect-square w-full" />}>
+          <ModelViewer src={glbUrl(m.id)} still={stillUrl(m.id)} label={fullName(m)} />
+        </Suspense>
+        <div className="grid gap-8">
+          <Decide m={m} />
+          <section aria-labelledby="use" className="grid gap-3">
+            <h2 id="use" className="type-heading">
+              Use it in an app
+            </h2>
+            <p className="type-body-sm text-muted-foreground">Ask this server for it by name, or by any other name it goes by.</p>
+            <code className="overflow-x-auto rounded-control bg-muted p-3 type-body-sm">GET {namedPath(m)}</code>
+            <div className="flex flex-wrap gap-3">
+              <ButtonLink href={glbUrl(m.id)} download={`${fullName(m)}.glb`} variant="outline">
+                Download the GLB
+              </ButtonLink>
+              <ButtonLink to={`/?q=${encodeURIComponent(m.name)}`} variant="outline">
+                Other models of {m.name}
+              </ButtonLink>
+            </div>
+          </section>
+          <PropertyList
+            label="About this model"
+            items={[
+              { term: 'Also called', value: m.aliases.join(', ') || null },
+              { term: 'Category', value: m.category },
+              { term: 'Goes with', value: m.tags.join(', ') || null },
+              { term: 'Width, height, depth', value: sizeWords(m) },
+              { term: 'Triangles', value: format.integer(m.triangles) },
+              { term: 'File', value: format.bytes(m.size_bytes) },
+              { term: 'Made by', value: m.author },
+              { term: 'Licence', value: m.licence },
+              { term: 'Pack', value: m.pack_title },
+              { term: 'Source', value: <TextLink href={m.source}>Where it was published</TextLink> },
+              { term: 'Added', value: format.dateTime(m.created) },
+            ]}
+          />
+          <Decisions m={m} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Decide({ m }: { m: ModelDetail }) {
+  const queryClient = useQueryClient()
+  const decide = async (action: Action) => {
+    const now = await api.post('/api/models/{model_id}/decision', { path: { model_id: m.id }, json: { action, note: '' } })
+    queryClient.setQueryData(keys.model(m.id), now)
+    // Choosing one model un-chooses another, and every count may move: read the lot again. Not waited for: the decision
+    // is kept whether or not the list can be read again.
+    void queryClient.invalidateQueries({ queryKey: keys.models })
+  }
+  // The plain model its name is given anyway has nothing to gain by being chosen for it.
+  const given = m.preferred || (m.answers && !m.variant)
+  return <ReviewActions label={`Decide about ${fullName(m)}`} status={m.status} preferred={given} onDecide={decide} />
+}
+
+/** What was decided, newest first; an import that brought a newer version decides too. */
+function Decisions({ m }: { m: ModelDetail }) {
+  if (m.decisions.length === 0) return null
+  return (
+    <section aria-labelledby="decisions" className="grid gap-3">
+      <h2 id="decisions" className="type-heading">
+        Decisions
+      </h2>
+      <ul className="grid gap-2">
+        {m.decisions.toReversed().map(d => (
+          <li key={d.created} className="type-body-sm">
+            {statusWords[d.status]}, {format.dateTime(d.created)}
+            {d.note && <span className="block text-muted-foreground">{d.note}</span>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}

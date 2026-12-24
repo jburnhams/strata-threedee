@@ -1,3 +1,9 @@
-Third-party material used or ported (see docs/progress.md for context):
+The models imported by the packs in src/threedee/packs, all CC0 1.0 (no credit is required; these are given anyway):
 
-Structure, build configuration, test harness and conventions extracted from strata-360 and strata-stills.
+- KayKit City Builder Bits, Furniture Bits and Restaurant Bits, by Kay Lousberg (https://github.com/KayKit-Game-Assets)
+- Models by Kenney (https://kenney.nl) and Quaternius (https://quaternius.com), collected in
+  https://github.com/mintdotgg/free-low-poly-models
+
+Four of them are also in web/src/mocks/files.ts, as the test and Storybook sample.
+
+Structure, build configuration and test harness from python-app-template.

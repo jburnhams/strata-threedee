@@ -13,15 +13,17 @@ describe('System', () => {
     expect(await screen.findByText(/^Everything is running\. The data disk is 59% full/)).toBeInTheDocument()
     const meter = screen.getByRole('meter', { name: 'home folder disk space used' })
     expect(meter).toHaveAttribute('aria-valuenow', String(512e9 - 210.4e9))
+    expect(screen.getByText('Approved models')).toBeInTheDocument()
+    expect(screen.getByText('160')).toBeInTheDocument()
     expect(screen.getByRole('table', { name: /in all/ })).toHaveTextContent('This app’s data')
-    expect(screen.getByText('/home/ada/.app')).toBeInTheDocument()
+    expect(screen.getByText('/home/ada/.threedee')).toBeInTheDocument()
     expect(screen.getByText('1427b94c0ffe')).toBeInTheDocument() // the source commit the server runs
   })
 
   it('names the threshold a nearly full disk has crossed, and what to do', async () => {
     server.use(systemNearlyFull)
     openApp('/system')
-    expect(await screen.findByText(/Free space before greetings stop saving/)).toBeInTheDocument()
+    expect(await screen.findByText(/Free space before the next import/)).toBeInTheDocument()
     expect(screen.getByText('Nearly full')).toBeInTheDocument()
   })
 
@@ -38,7 +40,7 @@ describe('System', () => {
     expect(
       await screen.findByRole('link', {
         name: /^Settings/,
-        description: /Change the default greeting and how greetings end/,
+        description: /Choose light or dark/,
       }),
     ).toHaveAttribute('href', '/settings')
     expect(screen.getByRole('link', { name: /API reference/ })).toHaveAttribute('href', '/api/docs')
