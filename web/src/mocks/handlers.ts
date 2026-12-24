@@ -4,110 +4,121 @@
 // fetch, query and DataView code runs in all three and nothing is a module mock.
 //
 // The named handlers below each replace one route to put a test, story or screenshot into another
-// state: `server.use(messagesError)` in a test, `msw.use(messagesError)` in a story's beforeEach,
-// `states: { error: [messagesError] }` in the visual config.
+// state: `server.use(listError)` in a test, `msw.use(listError)` in a story's beforeEach,
+// `states: { error: [listError] }` in the visual config.
 import { delay, HttpResponse, http } from 'msw'
-import type { Sent, SentPage, Settings } from '../api'
-import { defaultSettings, initialMessages, longLog, systemNearlyFull as nearlyFull, systemStatus } from './fixtures'
+import type { Decision, ModelDetail, ModelPage } from '../api'
+import { files } from './files'
+import { facetsOf, type Held, library, longLibrary, systemNearlyFull as nearlyFull, systemStatus } from './fixtures'
 
-/** What the mock server holds. Writes change it, so a test can add a greeting and see it listed. */
-export const mock = {
-  settings: { ...defaultSettings } as Settings,
-  messages: [...initialMessages] as Sent[],
-}
+/** What the mock server holds. Writes change it, so a test can reject a model and see it gone. */
+export const mock = { models: [...library] }
 
 /** Back to the healthy state: call between tests and stories. */
 export function resetMock() {
-  mock.settings = { ...defaultSettings }
-  mock.messages = [...initialMessages]
+  mock.models = [...library]
 }
 
 // Matched as paths, so they answer whatever origin and base the app runs under.
 const at = (path: string) => `*${path}`
 
-/** The endpoints, as the server's paths (src/app/server/app.py; the same keys as api.generated.ts). */
+/** The endpoints, as the server's paths (src/threedee/server/app.py; the same keys as api.generated.ts). */
 export const paths = {
-  health: '/api/health',
   system: '/api/system',
-  settings: '/api/settings',
-  messages: '/api/messages',
-  messagesPage: '/api/messages/page',
-  message: '/api/messages/:id',
+  models: '/api/models',
+  facets: '/api/models/facets',
+  model: '/api/models/:id',
+  glb: '/api/models/:id/model.glb',
+  still: '/api/models/:id/still.png',
+  decision: '/api/models/:id/decision',
+  prefer: '/api/models/:id/prefer',
 } as const
 
-/** Serves `GET /api/messages/page?after=<id>&limit=<n>` from a list, as greet.page does: a Page with the server's own `next` cursor. */
-export function messagePage(url: string, list: Sent[]): SentPage {
-  const params = new URL(url).searchParams
-  const after = params.get('after')
-  const limit = Number(params.get('limit') ?? 20)
-  const rest = after === null ? list : list.filter(m => m.id < Number(after))
-  const items = rest.slice(0, limit)
-  return { items, next: rest.length > limit ? String(items[items.length - 1].id) : null, total: null }
+const refused = (detail: string, status = 400) => HttpResponse.json({ detail }, { status })
+const down = () => new HttpResponse(null, { status: 503, statusText: 'Service Unavailable' })
+const answer = ({ file: _file, ...m }: Held): ModelDetail => m
+
+/** Serves `GET /api/models` from a list, as library.page does: every word somewhere, then a page after the last id held. */
+export function modelPage(url: string, models: Held[]): ModelPage {
+  const p = new URL(url).searchParams
+  const words = (p.get('q') ?? '').toLowerCase().split(/\s+/).filter(Boolean)
+  const said = (m: Held) => [m.name, m.variant, m.category, ...m.aliases, ...m.tags].join(' ')
+  const found = models.filter(
+    m =>
+      m.status === (p.get('status') || 'approved') &&
+      (!p.get('category') || m.category === p.get('category')) &&
+      (!p.get('pack') || m.pack === p.get('pack')) &&
+      words.every(w => said(m).includes(w)) &&
+      m.id > Number(p.get('after') ?? 0),
+  )
+  const items = found.slice(0, Number(p.get('limit') ?? 60))
+  return {
+    items: items.map(({ id, name, variant, category, status, pack }) => ({ id, name, variant, category, status, pack })),
+    next: found.length > items.length ? String(items[items.length - 1].id) : null,
+    total: null,
+  }
 }
 
-const refused = (detail: string, status = 400) => HttpResponse.json({ detail }, { status })
+const find = (id: unknown) => mock.models.find(m => m.id === Number(id))
+const missing = (id: unknown) => refused(`There is no model ${String(id)}.`, 404)
+const bytes = (base64: string) => Uint8Array.from(atob(base64), c => c.charCodeAt(0))
+const binary = (base64: string, type: string) => HttpResponse.arrayBuffer(bytes(base64).buffer, { headers: { 'Content-Type': type } })
 
 export const handlers = [
-  http.get(at(paths.health), () => HttpResponse.json({ ok: true, version: systemStatus.version, commit: systemStatus.commit })),
-  http.get(at(paths.system), () => HttpResponse.json({ ...systemStatus, greetings: mock.messages.length })),
-  http.get(at(paths.settings), () => HttpResponse.json(mock.settings)),
-  http.put(at(paths.settings), async ({ request }) => {
-    const body = (await request.json()) as Partial<Settings>
-    if (body.style !== undefined && !['excited', 'calm'].includes(body.style)) return refused('style: must be one of excited, calm')
-    mock.settings = { ...mock.settings, ...body }
-    return HttpResponse.json(mock.settings)
+  http.get(at(paths.system), () => HttpResponse.json(systemStatus)),
+  http.get(at(paths.facets), () => HttpResponse.json(facetsOf(mock.models))), // before :id, which it would match
+  http.get(at(paths.models), ({ request }) => HttpResponse.json(modelPage(request.url, mock.models))),
+  http.get(at(paths.model), ({ params }) => {
+    const m = find(params.id)
+    return m ? HttpResponse.json(answer(m)) : missing(params.id)
   }),
-  http.get(at(paths.messages), () => HttpResponse.json(mock.messages)),
-  http.get(at(paths.messagesPage), ({ request }) => HttpResponse.json(messagePage(request.url, mock.messages))),
-  http.post(at(paths.messages), async ({ request }) => {
-    const b = (await request.json()) as { name?: string; greeting?: string | null }
-    const name = (b.name ?? '').trim() || 'World'
-    const greeting = (b.greeting ?? '').trim() || mock.settings.greeting
-    if (name.length > 120) return refused(`Use at most 120 characters for the name; this is ${name.length}.`)
-    const id = Math.max(0, ...mock.messages.map(m => m.id)) + 1
-    const ending = mock.settings.style === 'calm' ? '.' : '!'
-    const entry: Sent = { id, name, greeting, message: `${greeting}, ${name}${ending}`, created: '2026-11-09T09:30:00Z' }
-    mock.messages = [entry, ...mock.messages]
-    return HttpResponse.json(entry)
+  http.get(at(paths.glb), ({ params }) => {
+    const m = find(params.id)
+    return m ? binary(files[m.file].glb, 'model/gltf-binary') : missing(params.id)
   }),
-  http.delete(at(paths.message), ({ params }) => {
-    const found = mock.messages.find(m => m.id === Number(params.id))
-    if (!found) return refused(`There is no greeting ${String(params.id)}.`, 404)
-    mock.messages = mock.messages.filter(m => m !== found)
-    return HttpResponse.json(found)
+  http.get(at(paths.still), ({ params }) => {
+    const m = find(params.id)
+    return m ? binary(files[m.file].still, 'image/png') : missing(params.id)
+  }),
+  http.post(at(paths.decision), async ({ params, request }) => {
+    const m = find(params.id)
+    if (!m) return missing(params.id)
+    const now: Held = { ...m, status: ((await request.json()) as { status: Decision }).status }
+    mock.models = mock.models.map(o => (o === m ? now : o))
+    return HttpResponse.json(answer(now))
+  }),
+  http.post(at(paths.prefer), ({ params }) => {
+    const m = find(params.id)
+    if (!m) return missing(params.id)
+    if (m.status !== 'approved') return refused('Approve the model before choosing it for its name.')
+    mock.models = mock.models.map(o => (o.name === m.name && o.variant === m.variant ? { ...o, preferred: o === m } : o))
+    return HttpResponse.json(answer({ ...m, preferred: true }))
   }),
 ]
 
 // States. A request that never answers is "loading"; 503 is a server that is down. The app's query
 // client retries once, so an error shows after about a second (tests turn retries off).
 
-export const messagesLoading = http.get(at(paths.messages), () => delay('infinite'))
-export const messagesEmpty = http.get(at(paths.messages), () => HttpResponse.json([]))
-export const messagesError = http.get(at(paths.messages), () => new HttpResponse(null, { status: 503, statusText: 'Service Unavailable' }))
-export const addFails = http.post(at(paths.messages), () => new HttpResponse(null, { status: 503, statusText: 'Service Unavailable' }))
-export const removeFails = http.delete(at(paths.message), () => new HttpResponse(null, { status: 503, statusText: 'Service Unavailable' }))
+export const listLoading = http.get(at(paths.models), () => delay('infinite'))
+export const listError = http.get(at(paths.models), down)
+/** A library nothing was imported into: both reads the page makes. */
+export const libraryEmpty = [
+  http.get(at(paths.facets), () => HttpResponse.json(facetsOf([]))),
+  http.get(at(paths.models), () => HttpResponse.json(modelPage('http://x/', []))),
+]
+/** 100 models, three pages of 48. */
+export const libraryLong = [
+  http.get(at(paths.facets), () => HttpResponse.json(facetsOf(longLibrary))),
+  http.get(at(paths.models), ({ request }) => HttpResponse.json(modelPage(request.url, longLibrary))),
+]
 
-export const logLoading = http.get(at(paths.messagesPage), () => delay('infinite'))
-export const logEmpty = http.get(at(paths.messagesPage), () => HttpResponse.json({ items: [], next: null, total: null }))
-export const logError = http.get(at(paths.messagesPage), () => new HttpResponse(null, { status: 503, statusText: 'Service Unavailable' }))
-/** 75 greetings, four pages of 20. */
-export const logLong = http.get(at(paths.messagesPage), ({ request }) => HttpResponse.json(messagePage(request.url, longLog)))
-/** The first page arrives; every page after it fails, so the list shows its Try again row. */
-export const logLaterPageError = http.get(at(paths.messagesPage), ({ request }) =>
-  new URL(request.url).searchParams.has('after')
-    ? new HttpResponse(null, { status: 503, statusText: 'Service Unavailable' })
-    : HttpResponse.json(messagePage(request.url, longLog)),
-)
+export const modelLoading = http.get(at(paths.model), () => delay('infinite'))
+export const modelError = http.get(at(paths.model), down)
+export const glbGone = http.get(at(paths.glb), () => refused('The file of this model is missing. Import its pack again.', 404))
+export const decisionFails = http.post(at(paths.decision), down)
 
 export const systemLoading = http.get(at(paths.system), () => delay('infinite'))
-export const systemError = http.get(at(paths.system), () => new HttpResponse(null, { status: 503, statusText: 'Service Unavailable' }))
+export const systemError = http.get(at(paths.system), down)
 export const systemNearlyFull = http.get(at(paths.system), () => HttpResponse.json(nearlyFull))
-
-export const settingsLoading = http.get(at(paths.settings), () => delay('infinite'))
-export const settingsError = http.get(at(paths.settings), () => new HttpResponse(null, { status: 503, statusText: 'Service Unavailable' }))
-export const saveSettingsFails = http.put(
-  at(paths.settings),
-  () => new HttpResponse(null, { status: 503, statusText: 'Service Unavailable' }),
-)
 /** A server installed from a wheel (no source commit) whose home folder's disk could not be read. */
 export const systemUnread = http.get(at(paths.system), () => HttpResponse.json({ ...systemStatus, commit: null, folders: [] }))

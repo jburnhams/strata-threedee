@@ -1,39 +1,56 @@
 {
  "components": {
   "schemas": {
-   "AppSettings": {
+   "DecisionIn": {
     "properties": {
-     "greeting": {
-      "title": "Greeting",
-      "type": "string"
-     },
-     "style": {
+     "status": {
       "enum": [
-       "excited",
-       "calm"
+       "approved",
+       "rejected"
       ],
-      "title": "Style",
+      "title": "Status",
       "type": "string"
      }
     },
     "required": [
-     "greeting",
-     "style"
+     "status"
     ],
-    "title": "AppSettings",
+    "title": "DecisionIn",
     "type": "object"
    },
-   "Cleared": {
+   "Facets": {
+    "description": "What the library holds, for its filters. Counts are of approved models.",
     "properties": {
-     "cleared": {
-      "title": "Cleared",
+     "categories": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Categories",
+      "type": "object"
+     },
+     "concepts": {
+      "title": "Concepts",
       "type": "integer"
+     },
+     "models": {
+      "title": "Models",
+      "type": "integer"
+     },
+     "packs": {
+      "items": {
+       "$ref": "#/components/schemas/PackOut"
+      },
+      "title": "Packs",
+      "type": "array"
      }
     },
     "required": [
-     "cleared"
+     "models",
+     "concepts",
+     "categories",
+     "packs"
     ],
-    "title": "Cleared",
+    "title": "Facets",
     "type": "object"
    },
    "Folder": {
@@ -84,30 +101,6 @@
     "title": "Folder",
     "type": "object"
    },
-   "Greeting": {
-    "description": "A formatted greeting.",
-    "properties": {
-     "greeting": {
-      "title": "Greeting",
-      "type": "string"
-     },
-     "message": {
-      "title": "Message",
-      "type": "string"
-     },
-     "name": {
-      "title": "Name",
-      "type": "string"
-     }
-    },
-    "required": [
-     "name",
-     "greeting",
-     "message"
-    ],
-    "title": "Greeting",
-    "type": "object"
-   },
    "HTTPValidationError": {
     "properties": {
      "detail": {
@@ -121,33 +114,221 @@
     "title": "HTTPValidationError",
     "type": "object"
    },
-   "MessageIn": {
+   "ModelDetail": {
+    "description": "One model with where it came from and what is in it.",
     "properties": {
-     "greeting": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Greeting"
+     "aliases": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Aliases",
+      "type": "array"
+     },
+     "author": {
+      "title": "Author",
+      "type": "string"
+     },
+     "category": {
+      "title": "Category",
+      "type": "string"
+     },
+     "created": {
+      "format": "date-time",
+      "title": "Created",
+      "type": "string"
+     },
+     "depth": {
+      "title": "Depth",
+      "type": "number"
+     },
+     "height": {
+      "title": "Height",
+      "type": "number"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "licence": {
+      "title": "Licence",
+      "type": "string"
      },
      "name": {
-      "default": "World",
       "title": "Name",
+      "type": "string"
+     },
+     "pack": {
+      "title": "Pack",
+      "type": "string"
+     },
+     "pack_title": {
+      "title": "Pack Title",
+      "type": "string"
+     },
+     "preferred": {
+      "title": "Preferred",
+      "type": "boolean"
+     },
+     "real_size": {
+      "title": "Real Size",
+      "type": "boolean"
+     },
+     "sha256": {
+      "title": "Sha256",
+      "type": "string"
+     },
+     "size_bytes": {
+      "title": "Size Bytes",
+      "type": "integer"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "candidate",
+       "approved",
+       "rejected",
+       "superseded"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "tags": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Tags",
+      "type": "array"
+     },
+     "triangles": {
+      "title": "Triangles",
+      "type": "integer"
+     },
+     "variant": {
+      "title": "Variant",
+      "type": "string"
+     },
+     "width": {
+      "title": "Width",
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "variant",
+     "category",
+     "status",
+     "pack",
+     "aliases",
+     "tags",
+     "preferred",
+     "sha256",
+     "size_bytes",
+     "triangles",
+     "width",
+     "height",
+     "depth",
+     "real_size",
+     "author",
+     "source",
+     "pack_title",
+     "licence",
+     "created"
+    ],
+    "title": "ModelDetail",
+    "type": "object"
+   },
+   "ModelSummary": {
+    "description": "A model in a list. Its file and its still are at `/api/models/{id}/model.glb` and `/api/models/{id}/still.png`.",
+    "properties": {
+     "category": {
+      "title": "Category",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "pack": {
+      "title": "Pack",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "candidate",
+       "approved",
+       "rejected",
+       "superseded"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "variant": {
+      "title": "Variant",
       "type": "string"
      }
     },
-    "title": "MessageIn",
+    "required": [
+     "id",
+     "name",
+     "variant",
+     "category",
+     "status",
+     "pack"
+    ],
+    "title": "ModelSummary",
     "type": "object"
    },
-   "Page_Sent_": {
+   "PackOut": {
+    "properties": {
+     "author": {
+      "title": "Author",
+      "type": "string"
+     },
+     "home": {
+      "title": "Home",
+      "type": "string"
+     },
+     "licence": {
+      "title": "Licence",
+      "type": "string"
+     },
+     "models": {
+      "title": "Models",
+      "type": "integer"
+     },
+     "slug": {
+      "title": "Slug",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "slug",
+     "title",
+     "author",
+     "licence",
+     "home",
+     "models"
+    ],
+    "title": "PackOut",
+    "type": "object"
+   },
+   "Page_ModelSummary_": {
     "properties": {
      "items": {
       "items": {
-       "$ref": "#/components/schemas/Sent"
+       "$ref": "#/components/schemas/ModelSummary"
       },
       "title": "Items",
       "type": "array"
@@ -180,110 +361,7 @@
      "next",
      "total"
     ],
-    "title": "Page[Sent]",
-    "type": "object"
-   },
-   "PythonAppTemplateSystemInfo": {
-    "additionalProperties": true,
-    "properties": {
-     "commit": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Commit"
-     },
-     "folders": {
-      "items": {
-       "$ref": "#/components/schemas/Folder"
-      },
-      "title": "Folders",
-      "type": "array"
-     },
-     "greetings": {
-      "title": "Greetings",
-      "type": "integer"
-     },
-     "home_bytes": {
-      "title": "Home Bytes",
-      "type": "integer"
-     },
-     "platform": {
-      "title": "Platform",
-      "type": "string"
-     },
-     "python": {
-      "title": "Python",
-      "type": "string"
-     },
-     "services": {
-      "items": {
-       "$ref": "#/components/schemas/ServiceStatus"
-      },
-      "title": "Services",
-      "type": "array"
-     },
-     "started_at": {
-      "format": "date-time",
-      "title": "Started At",
-      "type": "string"
-     },
-     "version": {
-      "title": "Version",
-      "type": "string"
-     }
-    },
-    "required": [
-     "greetings",
-     "home_bytes",
-     "version",
-     "commit",
-     "python",
-     "platform",
-     "started_at",
-     "folders",
-     "services"
-    ],
-    "title": "PythonAppTemplateSystemInfo",
-    "type": "object"
-   },
-   "Sent": {
-    "description": "A greeting that was sent and kept. Ids grow with time and are never reused.",
-    "properties": {
-     "created": {
-      "format": "date-time",
-      "title": "Created",
-      "type": "string"
-     },
-     "greeting": {
-      "title": "Greeting",
-      "type": "string"
-     },
-     "id": {
-      "title": "Id",
-      "type": "integer"
-     },
-     "message": {
-      "title": "Message",
-      "type": "string"
-     },
-     "name": {
-      "title": "Name",
-      "type": "string"
-     }
-    },
-    "required": [
-     "name",
-     "greeting",
-     "message",
-     "id",
-     "created"
-    ],
-    "title": "Sent",
+    "title": "Page[ModelSummary]",
     "type": "object"
    },
    "ServiceStatus": {
@@ -334,6 +412,79 @@
     "title": "ServiceStatus",
     "type": "object"
    },
+   "StrataThreedeeSystemInfo": {
+    "additionalProperties": true,
+    "properties": {
+     "commit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Commit"
+     },
+     "folders": {
+      "items": {
+       "$ref": "#/components/schemas/Folder"
+      },
+      "title": "Folders",
+      "type": "array"
+     },
+     "home_bytes": {
+      "title": "Home Bytes",
+      "type": "integer"
+     },
+     "models": {
+      "title": "Models",
+      "type": "integer"
+     },
+     "platform": {
+      "title": "Platform",
+      "type": "string"
+     },
+     "python": {
+      "title": "Python",
+      "type": "string"
+     },
+     "services": {
+      "items": {
+       "$ref": "#/components/schemas/ServiceStatus"
+      },
+      "title": "Services",
+      "type": "array"
+     },
+     "started_at": {
+      "format": "date-time",
+      "title": "Started At",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "string"
+     }
+    },
+    "required": [
+     "models",
+     "home_bytes",
+     "version",
+     "commit",
+     "python",
+     "platform",
+     "started_at",
+     "folders",
+     "services"
+    ],
+    "title": "StrataThreedeeSystemInfo",
+    "type": "object"
+   },
+   "ThreedeeSettings": {
+    "properties": {},
+    "title": "ThreedeeSettings",
+    "type": "object"
+   },
    "ValidationError": {
     "properties": {
      "ctx": {
@@ -377,7 +528,7 @@
   }
  },
  "info": {
-  "title": "python-app-template",
+  "title": "strata-threedee",
   "version": "0.1.0"
  },
  "openapi": "3.1.0",
@@ -402,140 +553,56 @@
     "summary": "Get Health"
    }
   },
-  "/api/hello": {
+  "/api/models": {
    "get": {
-    "operationId": "get_hello_api_hello_get",
+    "operationId": "get_models_api_models_get",
     "parameters": [
      {
       "in": "query",
-      "name": "name",
+      "name": "q",
       "required": false,
       "schema": {
-       "default": "World",
-       "title": "Name",
+       "default": "",
+       "title": "Q",
        "type": "string"
       }
      },
      {
       "in": "query",
-      "name": "greeting",
+      "name": "category",
       "required": false,
       "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
+       "default": "",
+       "title": "Category",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "pack",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Pack",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "default": "approved",
+       "enum": [
+        "candidate",
+        "approved",
+        "rejected",
+        "superseded"
        ],
-       "title": "Greeting"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Greeting"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Get Hello"
-   }
-  },
-  "/api/messages": {
-   "delete": {
-    "operationId": "delete_messages_api_messages_delete",
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Cleared"
-        }
-       }
-      },
-      "description": "Successful Response"
-     }
-    },
-    "summary": "Delete Messages"
-   },
-   "get": {
-    "operationId": "get_messages_api_messages_get",
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "items": {
-          "$ref": "#/components/schemas/Sent"
-         },
-         "title": "Response Get Messages Api Messages Get",
-         "type": "array"
-        }
-       }
-      },
-      "description": "Successful Response"
-     }
-    },
-    "summary": "Get Messages"
-   },
-   "post": {
-    "operationId": "post_message_api_messages_post",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/MessageIn"
-       }
+       "title": "Status",
+       "type": "string"
       }
      },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Sent"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Post Message"
-   }
-  },
-  "/api/messages/page": {
-   "get": {
-    "operationId": "get_messages_page_api_messages_page_get",
-    "parameters": [
      {
       "in": "query",
       "name": "after",
@@ -557,7 +624,7 @@
       "name": "limit",
       "required": false,
       "schema": {
-       "default": 20,
+       "default": 60,
        "maximum": 200,
        "minimum": 1,
        "title": "Limit",
@@ -570,7 +637,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/Page_Sent_"
+         "$ref": "#/components/schemas/Page_ModelSummary_"
         }
        }
       },
@@ -587,19 +654,37 @@
       "description": "Validation Error"
      }
     },
-    "summary": "Get Messages Page"
+    "summary": "Get Models"
    }
   },
-  "/api/messages/{message_id}": {
-   "delete": {
-    "operationId": "delete_message_api_messages__message_id__delete",
+  "/api/models/facets": {
+   "get": {
+    "operationId": "get_facets_api_models_facets_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Facets"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Facets"
+   }
+  },
+  "/api/models/{model_id}": {
+   "get": {
+    "operationId": "get_model_api_models__model_id__get",
     "parameters": [
      {
       "in": "path",
-      "name": "message_id",
+      "name": "model_id",
       "required": true,
       "schema": {
-       "title": "Message Id",
+       "title": "Model Id",
        "type": "integer"
       }
      }
@@ -609,7 +694,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/Sent"
+         "$ref": "#/components/schemas/ModelDetail"
         }
        }
       },
@@ -626,7 +711,175 @@
       "description": "Validation Error"
      }
     },
-    "summary": "Delete Message"
+    "summary": "Get Model"
+   }
+  },
+  "/api/models/{model_id}/decision": {
+   "post": {
+    "operationId": "post_decision_api_models__model_id__decision_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "model_id",
+      "required": true,
+      "schema": {
+       "title": "Model Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DecisionIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ModelDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Decision"
+   }
+  },
+  "/api/models/{model_id}/model.glb": {
+   "get": {
+    "operationId": "get_file_api_models__model_id__model_glb_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "model_id",
+      "required": true,
+      "schema": {
+       "title": "Model Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "model/gltf-binary": {
+        "schema": {
+         "format": "binary",
+         "type": "string"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get File"
+   }
+  },
+  "/api/models/{model_id}/prefer": {
+   "post": {
+    "operationId": "post_prefer_api_models__model_id__prefer_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "model_id",
+      "required": true,
+      "schema": {
+       "title": "Model Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ModelDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Prefer"
+   }
+  },
+  "/api/models/{model_id}/still.png": {
+   "get": {
+    "operationId": "get_still_api_models__model_id__still_png_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "model_id",
+      "required": true,
+      "schema": {
+       "title": "Model Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "image/png": {
+        "schema": {
+         "format": "binary",
+         "type": "string"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Still"
    }
   },
   "/api/settings": {
@@ -637,7 +890,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/AppSettings"
+         "$ref": "#/components/schemas/ThreedeeSettings"
         }
        }
       },
@@ -686,7 +939,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/AppSettings"
+         "$ref": "#/components/schemas/ThreedeeSettings"
         }
        }
       },
@@ -714,7 +967,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/PythonAppTemplateSystemInfo"
+         "$ref": "#/components/schemas/StrataThreedeeSystemInfo"
         }
        }
       },
@@ -722,6 +975,173 @@
      }
     },
     "summary": "Get System"
+   }
+  },
+  "/api/v1/models/{name}/meta": {
+   "get": {
+    "operationId": "get_named_api_v1_models__name__meta_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "title": "Name",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "variant",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Variant"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ModelDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Named"
+   }
+  },
+  "/api/v1/models/{name}/model.glb": {
+   "get": {
+    "operationId": "get_named_file_api_v1_models__name__model_glb_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "title": "Name",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "variant",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Variant"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "model/gltf-binary": {
+        "schema": {
+         "format": "binary",
+         "type": "string"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Named File"
+   }
+  },
+  "/api/v1/models/{name}/still.png": {
+   "get": {
+    "operationId": "get_named_still_api_v1_models__name__still_png_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "title": "Name",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "variant",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Variant"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "image/png": {
+        "schema": {
+         "format": "binary",
+         "type": "string"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Named Still"
    }
   }
  }

@@ -1,66 +1,70 @@
-import importlib
 import json
 from pathlib import Path
 
 import pytest
+from shapes import a_pack, pack_files
 
-from app import cli
-from app.server import app as server_app
+from threedee import cli, importer
+from threedee.server import app as server_app
 
 
-def test_doctor_success_and_missing_module(capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch):
+@pytest.fixture
+def checkout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, db_env: str) -> str:
+    """A checkout of the test pack, which is the only pack there is."""
+    monkeypatch.setattr(importer, "packs", lambda: {"shapes": a_pack()})
+    folder = tmp_path / "checkout" / "models"
+    folder.mkdir(parents=True)
+    for name, data in pack_files().items():
+        (folder / name).write_bytes(data)
+    return str(tmp_path / "checkout")
+
+
+def test_packs_are_listed(capsys: pytest.CaptureFixture[str]):
+    assert cli.main(["packs"]) == 0
+    assert "KayKit Furniture Bits, by Kay Lousberg" in capsys.readouterr().out
+
+
+def test_import_then_find_and_take_a_model(checkout: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    assert cli.main(["search"]) == 0
+    assert "(none)" in capsys.readouterr().out
+    assert cli.main(["import", "shapes", "--folder", checkout]) == 0
+    assert "shapes: 4 added, 0 replaced, 0 already there" in capsys.readouterr().out
+    assert cli.main(["search", "chopped", "carrot"]) == 0
+    assert "#2    carrot (chopped)" in capsys.readouterr().out
+    assert cli.main(["get", "estate car"]) == 0
+    assert json.loads(capsys.readouterr().out)["id"] == 4
+    out = tmp_path / "car.glb"
+    assert cli.main(["get", "car", "-o", str(out)]) == 0
+    assert out.read_bytes()[:4] == b"glTF"
+    with pytest.raises(SystemExit, match="no model of 'apple'"):
+        cli.main(["get", "apple"])
+
+
+def test_import_says_what_it_could_not_do(checkout: str, capsys: pytest.CaptureFixture[str]):
+    (Path(checkout) / "models" / "car.gltf").write_bytes(b"{}")
+    assert cli.main(["import", "--folder", checkout]) == 1
+    assert "skipped car: The model has no triangles to draw." in capsys.readouterr().err
+    with pytest.raises(SystemExit, match="no pack 'nope'; the packs are shapes"):
+        cli.main(["import", "nope"])
+
+
+def test_a_folder_is_one_packs(monkeypatch: pytest.MonkeyPatch):
+    with pytest.raises(SystemExit, match="name the one pack"):
+        cli.main(["import", "--folder", "."])
+
+
+def test_import_reads_github_unless_told_otherwise(checkout: str, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(importer, "from_github", lambda m: importer.from_folder(m, checkout))
+    assert cli.main(["import"]) == 0
+
+
+def test_doctor_serve_and_openapi(capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     assert cli.main(["doctor"]) == 0
-    assert "sqlalchemy" in capsys.readouterr().out
-
-    real_import = importlib.import_module
-
-    def fake_import(name: str):
-        if name == "uvicorn":
-            raise ImportError("no uvicorn")
-        return real_import(name)
-
-    monkeypatch.setattr(importlib, "import_module", fake_import)
-    assert cli.main(["doctor"]) == 1
-    assert "MISSING  uvicorn" in capsys.readouterr().out
-
-
-def test_hello_and_messages_commands(capsys: pytest.CaptureFixture[str], db_env: str):
-    assert cli.main(["hello"]) == 0
-    assert capsys.readouterr().out.strip() == "Hello, World!"
-    assert cli.main(["hello", "Alice", "--greeting", "Hi", "--save", "--json"]) == 0
-    rec = json.loads(capsys.readouterr().out)
-    assert (rec["id"], rec["message"]) == (1, "Hi, Alice!")
-
-    assert cli.main(["messages"]) == 0
-    assert "#1    Hi, Alice!" in capsys.readouterr().out
-    assert cli.main(["messages", "--json"]) == 0
-    assert [m["name"] for m in json.loads(capsys.readouterr().out)] == ["Alice"]
-    assert cli.main(["messages", "--clear"]) == 0
-    assert "cleared 1 greeting(s)" in capsys.readouterr().out
-    assert cli.main(["messages"]) == 0
-    assert "no greetings kept yet" in capsys.readouterr().out
-    assert cli.main(["messages", "--clear", "--json"]) == 0
-    assert json.loads(capsys.readouterr().out) == {"cleared": 0}
-
-    with pytest.raises(SystemExit, match="at most 120 characters"):
-        cli.main(["hello", "x" * 121, "--save"])
-
-
-def test_set_serve_and_openapi_commands(
-    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-):
-    assert cli.main(["set", "style"]) == 0
-    assert "style = excited  (one of: excited, calm)" in capsys.readouterr().out
-    assert cli.main(["set", "greeting", "Howdy"]) == 0
-    assert "greeting = Howdy" in capsys.readouterr().out
-    with pytest.raises(SystemExit, match="unknown setting"):
-        cli.main(["set", "bad_key", "val"])
-
+    assert "numpy" in capsys.readouterr().out
     called: list[list[str]] = []
     monkeypatch.setattr(server_app, "main", lambda argv: called.append(argv))
     assert cli.main(["serve", "--host", "0.0.0.0", "--port", "9000"]) == 0
     assert called == [["--host", "0.0.0.0", "--port", "9000"]]
-
     out = tmp_path / "openapi.json"
     assert cli.main(["openapi", "-o", str(out)]) == 0
-    assert '"/api/messages/page"' in out.read_text(encoding="utf8")
+    assert '"/api/v1/models/{name}/meta"' in out.read_text(encoding="utf8")

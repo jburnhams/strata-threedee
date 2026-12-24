@@ -1,0 +1,79 @@
+import { expectOneFilledButton } from 'strata-react/testing'
+import { describe, expect, it } from 'vite-plus/test'
+import { decisionFails, modelError } from '../../src/mocks/handlers'
+import { openApp, screen, waitFor, within } from '../utils/render'
+import { mock, server } from '../utils/server'
+
+// jsdom has no WebGL, so the viewer keeps the model's still here; the drawing itself is checked in Chromium by the visual suite.
+describe('Model', () => {
+  it('shows the model, how an app gets it and where it came from', async () => {
+    openApp('/models/3')
+    expect(await screen.findByRole('heading', { level: 1, name: 'cushion' })).toBeInTheDocument()
+    expect(screen.getByText('An app that asks for “cushion” is given this one.')).toBeInTheDocument()
+    await waitFor(() => expect(document.querySelector('img')).toHaveAttribute('src', '/api/models/3/still.png'))
+    expect(screen.getByText('GET /api/v1/models/cushion/model.glb')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Download the GLB' })).toHaveAttribute('href', '/api/models/3/model.glb')
+    expect(screen.getByRole('link', { name: 'Other models of cushion' })).toHaveAttribute('href', '/?q=cushion')
+    expect(screen.getByText('65 × 20 × 50 cm')).toBeInTheDocument()
+    expect(screen.getByText('Kay Lousberg')).toBeInTheDocument()
+    expect(screen.getByText('pillow')).toBeInTheDocument()
+  })
+
+  it('marks what it does not know, a size that means nothing included', async () => {
+    openApp('/models/4')
+    const about = await screen.findByLabelText('About this model')
+    const row = (term: string) => within(about).getByText(term).parentElement
+    expect(row('Also called')).toHaveTextContent('–')
+    expect(row('Width, height, depth')).toHaveTextContent('–')
+  })
+
+  it('approves one that waits', async () => {
+    const { user } = openApp('/models/6')
+    const approve = await screen.findByRole('button', { name: 'Approve' })
+    expect(screen.getByRole('button', { name: 'Reject' })).toBeInTheDocument()
+    expectOneFilledButton()
+    await user.click(approve)
+    expect(await screen.findByText('Approved', { selector: '[role=status]' })).toBeInTheDocument()
+    expect(approve).toBeInTheDocument() // the row does not change under the finger
+    expect(mock.models.find(m => m.id === 6)?.status).toBe('approved')
+    expect(await screen.findByText('It is approved, but another model is given for “tree”.')).toBeInTheDocument()
+  })
+
+  it('gives another model for a name, and the library agrees', async () => {
+    const { user } = openApp('/models/5')
+    await user.click(await screen.findByRole('button', { name: 'Give this one for its name' }))
+    expect(await screen.findByText('An app that asks for “tree” is given this one.')).toBeInTheDocument()
+    expect(mock.models.filter(m => m.preferred && m.name === 'tree' && !m.variant).map(m => m.id)).toEqual([5])
+  })
+
+  it('rejects one, which leaves the library', async () => {
+    const { user } = openApp('/models/3')
+    await user.click(await screen.findByRole('button', { name: 'Reject' }))
+    expect(await screen.findByText('It was rejected, so no app is given it.')).toBeInTheDocument()
+    await user.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Library' }))
+    expect(await screen.findByRole('link', { name: 'baguette' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'cushion' })).toBeNull()
+  })
+
+  it('offers nothing to decide on a replaced one', async () => {
+    openApp('/models/8')
+    expect(await screen.findByText(/newer version, so this one is kept/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Approve|Reject|Give/ })).toBeNull()
+  })
+
+  it('says a decision was not kept', async () => {
+    server.use(decisionFails)
+    const { user } = openApp('/models/3')
+    await user.click(await screen.findByRole('button', { name: 'Reject' }))
+    expect(await screen.findByText('The server could not answer (503). Nothing was changed.')).toBeInTheDocument()
+  })
+
+  it('says there is no such model, and when the server is down', async () => {
+    openApp('/models/99').unmount()
+    openApp('/models/99')
+    expect(await screen.findByRole('alert')).toHaveTextContent('There is no model 99.')
+    server.use(modelError)
+    openApp('/models/1')
+    expect(await screen.findByText(/could not answer \(503\)/)).toBeInTheDocument()
+  })
+})

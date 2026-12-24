@@ -1,0 +1,121 @@
+import os
+
+import pytest
+from shapes import ENTRIES, a_pack, box, pack_files, reader
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from threedee import importer, library, settings
+from threedee.models import Model
+
+
+def test_the_packs_in_the_repository_are_whole():
+    packs = importer.packs()
+    assert set(packs) == {"kaykit-city", "kaykit-furniture", "kaykit-restaurant", "low-poly"}
+    meant: dict[str, str] = {}
+    for m in packs.values():
+        assert m.licence in importer.LICENCES
+        assert len({e.file for e in m.models}) == len(m.models)
+        for e in m.models:
+            for text in e.aliases:  # one text never means two things, across every pack
+                assert meant.setdefault(text, e.name) == e.name
+    names = {e.name for m in packs.values() for e in m.models}
+    assert not names & set(meant)
+    # Each name has a plain model, so asking for it without a variant is never answered with a slice of it.
+    variants = {(e.name, e.variant) for m in packs.values() for e in m.models}
+    assert {n for n in names if (n, "") not in variants} == set()
+
+
+def test_a_pack_goes_in_with_what_was_measured(db_session: Session):
+    r = importer.load(db_session, "shapes", a_pack(), reader())
+    assert (r.added, r.replaced, r.already_there, r.skipped) == (4, 0, 0, [])
+    m = library.find(db_session, "car")
+    assert (m.id, m.author, m.source, m.licence, m.pack_title) == (
+        3,
+        "Ada",
+        "https://example.org/car",
+        "CC0-1.0",
+        "Shapes",
+    )
+    assert (m.width, m.height, m.depth, m.triangles, m.real_size) == (3, 1, 1, 12, False)
+    assert os.path.getsize(library.glb_path(m.sha256)) == m.size_bytes
+    carrot = library.find(db_session, "carrot")
+    assert carrot.source == f"https://github.com/example/shapes/blob/{'a' * 40}/models/carrot.gltf"
+    assert carrot.author == "Grace"
+
+
+def test_run_again_it_changes_nothing_and_new_bytes_supersede_the_old(library_db: Session):
+    again = importer.load(library_db, "shapes", a_pack(), reader())
+    assert (again.added, again.replaced, again.already_there) == (0, 0, 4)
+
+    files = pack_files() | box("carrot", {"scale": [1, 7, 1]})
+    moved = importer.load(library_db, "shapes", a_pack(revision="b" * 40), reader(files))
+    assert (moved.added, moved.replaced, moved.already_there) == (0, 1, 3)
+    new = library.find(library_db, "carrot")
+    assert (new.id, new.height, new.preferred) == (5, 7, True)
+    old = library.detail(library_db, 1)
+    assert (old.status, old.preferred, old.height) == ("superseded", False, 1)  # the old id still means the old bytes
+
+
+def test_a_rejected_model_stays_rejected_and_its_new_version_waits_for_a_person(library_db: Session):
+    library.decide(library_db, 1, "rejected")
+    importer.load(library_db, "shapes", a_pack(), reader())
+    assert library.detail(library_db, 1).status == "rejected"
+    files = pack_files() | box("carrot", {"scale": [1, 7, 1]})
+    importer.load(library_db, "shapes", a_pack(), reader(files))
+    assert library.detail(library_db, 5).status == "candidate"
+
+
+def test_files_that_cannot_be_kept_are_named_and_the_rest_go_in(db_session: Session):
+    files = pack_files() | {"car.gltf": b"{}"}
+    del files["wagon.gltf"]
+    r = importer.load(db_session, "shapes", a_pack(), reader(files))
+    assert r.added == 2
+    assert r.skipped == ["car: The model has no triangles to draw.", "wagon: no file wagon.gltf"]
+
+
+def test_an_alias_names_one_thing_and_a_second_pack_can_use_it(library_db: Session):
+    entries = [
+        ENTRIES[0].model_copy(update={"name": "motor car", "aliases": ["carrot"]}),  # a name that is already an alias
+    ]
+    r = importer.load(library_db, "more", a_pack(title="More", models=entries), reader())
+    assert r.skipped == ["carrot: 'carrot' already means carrot."]
+    assert library.detail(library_db, 5).name == "car"
+    assert library.find(library_db, "car").id == 3  # the first pack's car is still the one the name gets
+
+
+def test_only_free_licences_are_taken(db_session: Session):
+    with pytest.raises(ValueError, match="is CC-BY-NC"):
+        importer.load(db_session, "shapes", a_pack(licence="CC-BY-NC-4.0"), reader())
+    assert db_session.scalar(select(Model)) is None
+
+
+def test_files_come_from_the_pinned_commit_and_a_shared_one_is_fetched_once(http_server, db_session: Session):
+    base = f"/example/shapes/{'a' * 40}/models"
+    for name, data in pack_files().items():
+        http_server.route("GET", f"{base}/{name}", data)
+    m = a_pack()
+    r = importer.load(db_session, "shapes", m, importer.from_github(m, http_server.url))
+    assert (r.added, r.skipped) == (4, [])
+    asked = [q.path for q in http_server.requests]
+    assert asked.count(f"{base}/paint.png") == 1
+    assert len(asked) == 9
+
+
+def test_a_file_github_does_not_have_is_skipped(http_server, db_session: Session):
+    m = a_pack(models=ENTRIES[:1])
+    http_server.route("GET", f"/example/shapes/{'a' * 40}/models/carrot.gltf", "no", status=404)
+    r = importer.load(db_session, "shapes", m, importer.from_github(m, http_server.url))
+    assert r.added == 0
+    assert "404" in r.skipped[0]
+
+
+def test_a_checkout_is_read_and_never_left(tmp_path):
+    (tmp_path / "models").mkdir()
+    (tmp_path / "models" / "a.gltf").write_bytes(b"here")
+    (tmp_path / "secret").write_bytes(b"no")
+    read = importer.from_folder(a_pack(), str(tmp_path))
+    assert read("a.gltf") == b"here"
+    with pytest.raises(ValueError, match="outside"):
+        read("../secret")
+    assert settings.files().folder.endswith("models")

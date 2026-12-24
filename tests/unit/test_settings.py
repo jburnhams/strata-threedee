@@ -1,25 +1,12 @@
-import os
+from pathlib import Path
 
 import pytest
 
-from app import settings
+from threedee import settings
 
 
-def test_defaults_and_environment_overrides(monkeypatch: pytest.MonkeyPatch):
-    assert settings.greeting() == "Hello"
-    assert settings.ending() == "!"
-    monkeypatch.setenv("APP_GREETING", "  Hi  ")
-    monkeypatch.setenv("APP_STYLE", "calm")
-    assert (settings.greeting(), settings.ending()) == ("Hi", ".")
-
-
-def test_save_and_reset_in_the_settings_file():
-    assert settings.SETTINGS.load() == {}
-    assert settings.SETTINGS.save({"greeting": "Welcome"}) == {"greeting": "Welcome"}
-    assert settings.greeting() == "Welcome"
-    assert os.path.isfile(os.path.join(settings.SETTINGS.home(), "settings.json"))
-    assert "greeting" not in settings.SETTINGS.save({"greeting": None})
-    assert settings.greeting() == "Hello"
-    with pytest.raises(ValueError, match="greeting"):
-        settings.SETTINGS.save({"greeting": "   "})
-    assert settings.SETTINGS.allowed("style") == settings.STYLES
+def test_the_files_follow_the_home_folder(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+    monkeypatch.setenv("THREEDEE_HOME", str(tmp_path))
+    sha = settings.files().put(b"a model", ".glb")
+    assert (tmp_path / "models" / sha[:2] / f"{sha}.glb").read_bytes() == b"a model"
+    assert settings.stills() == str(tmp_path / "stills")

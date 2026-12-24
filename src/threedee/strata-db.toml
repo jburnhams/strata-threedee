@@ -1,0 +1,3 @@
+app = "threedee"
+models = "threedee.models:Base"
+migrations = "migrations"

@@ -8,9 +8,12 @@ Fast and isolated: synthetic data, a migrated SQLite copy per test for the recor
 
 | Module | Tests | Coverage | Status | Notes |
 | --- | --- | --- | --- | --- |
-| `settings.py` | `test_settings.py` | 100% | done | greeting and style defaults, environment overrides, save/reset, the choices |
-| `greet.py` | `test_greet.py` | 100% | done | formatting, length limits and their sentences, the style, hypothesis properties, keeping and clearing, ids never reused, cursor paging after a removed cursor, times answered in UTC |
+| `settings.py` | `test_settings.py` | 100% | done | the files follow the home folder |
+| `gltf.py` | `test_gltf.py` | 99% | done | packing, references away from the model, transforms and mirrors, materials, every refusal with its reason |
+| `thumbs.py` | `test_thumbs.py` | 97% | done | fit, light, texture, depth, back faces, colours on points |
+| `importer.py` | `test_importer.py` | 100% | done | the shipped packs are whole; first import, re-import, replaced and rejected models, skipped files, licences, aliases; fetching over real HTTP |
+| `library.py` | `test_library.py` | 100% | done | names, aliases and variants, search, paging, facets, decisions, stills |
 | `models.py`, `migrations/` | `test_database.py` | 100% | done | strata-python's standard tests: migrations up and down, schema matches the models |
 | `system.py` | `test_system.py` | 100% | done | folder sizes (files that vanish mid-walk) |
-| `cli.py`, `db.py` | `test_cli.py` | 100% | done | doctor, hello (kept and not), messages, set with choices, serve delegation, openapi |
-| `server/app.py` | `test_server.py` | 100% | done | the committed `openapi.json`, landing/static index with its relative `<base>`, hello, send, clear, paging, removing one, error bodies, system, settings with choices, `main` |
+| `cli.py`, `db.py` | `test_cli.py` | 100% | done | packs, import from a folder, search, get, doctor, serve delegation, openapi |
+| `server/app.py` | `test_server.py` | 99% | done | the committed `openapi.json`, landing/static index with its relative `<base>`, the library's routes, files and their caching, decisions, `main` |
