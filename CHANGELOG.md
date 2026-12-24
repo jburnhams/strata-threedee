@@ -11,7 +11,7 @@ Asked: get the word lists in, so this app, Etch and Flashtap use the same names.
 - `models.py` and a migration: `Concept.meaning`. A load's names have the source `taxonomy`, so it replaces only its own.
 - `importer.py`: a pack's name takes the place of one a load gave, so importing gives the same library before and after a load.
 - `library.py`, `web/openapi.json`, `web/src/api.generated.ts`, `web/src/mocks/fixtures.ts`: a model's answer has `meaning`.
-- `uv.lock`: strata-python 1.0.37.
+- `uv.lock`: strata-python 1.0.38.
 - **new** `tests/unit/test_taxonomy.py`; README, AGENTS.md and the test ledger.
 
 **The library of 3D models (branch `claude/project-thread-g4qog6`)**
