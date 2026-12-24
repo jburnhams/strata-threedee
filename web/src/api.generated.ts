@@ -105,23 +105,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/models/{model_id}/prefer": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post Prefer */
-        post: operations["post_prefer_api_models__model_id__prefer_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/models/{model_id}/still.png": {
         parameters: {
             query?: never;
@@ -232,10 +215,35 @@ export interface components {
         /** DecisionIn */
         DecisionIn: {
             /**
+             * Action
+             * @enum {string}
+             */
+            action: "approve" | "reject" | "reopen" | "prefer";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /**
+         * DecisionOut
+         * @description One decision. `actor` is the label recorded, never a claim about who a person is.
+         */
+        DecisionOut: {
+            /** Actor */
+            actor: string;
+            /**
+             * Created
+             * Format: date-time
+             */
+            created: string;
+            /** Note */
+            note: string;
+            /**
              * Status
              * @enum {string}
              */
-            status: "approved" | "rejected";
+            status: "candidate" | "approved" | "rejected" | "superseded";
         };
         /**
          * Facets
@@ -281,6 +289,8 @@ export interface components {
         ModelDetail: {
             /** Aliases */
             aliases: string[];
+            /** Answers */
+            answers: boolean;
             /** Author */
             author: string;
             /** Category */
@@ -290,6 +300,8 @@ export interface components {
              * Format: date-time
              */
             created: string;
+            /** Decisions */
+            decisions: components["schemas"]["DecisionOut"][];
             /** Depth */
             depth: number;
             /** Height */
@@ -616,37 +628,6 @@ export interface operations {
             };
         };
     };
-    post_prefer_api_models__model_id__prefer_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                model_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ModelDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_still_api_models__model_id__still_png_get: {
         parameters: {
             query?: never;
@@ -756,7 +737,7 @@ export interface operations {
     get_named_api_v1_models__name__meta_get: {
         parameters: {
             query?: {
-                variant?: string | null;
+                variant?: string;
             };
             header?: never;
             path: {
@@ -789,7 +770,7 @@ export interface operations {
     get_named_file_api_v1_models__name__model_glb_get: {
         parameters: {
             query?: {
-                variant?: string | null;
+                variant?: string;
             };
             header?: never;
             path: {
@@ -822,7 +803,7 @@ export interface operations {
     get_named_still_api_v1_models__name__still_png_get: {
         parameters: {
             query?: {
-                variant?: string | null;
+                variant?: string;
             };
             header?: never;
             path: {

@@ -8,10 +8,9 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 Asked: get the word lists in, so this app, Etch and Flashtap use the same names. The names were typed by hand into each pack; now each thing also has the meaning and the name the other apps know it by.
 
 - **new** `src/threedee/taxonomy.py`, `cli.py`: `threedee taxonomy load` asks strata-taxonomy about every thing here and keeps its WordNet meaning and Etch's name for it. A pack's own names always win, a name that already means something else is left and printed, and a service that stops half way changes nothing.
-- `models.py` and a migration: `Concept.meaning`, and `Alias.source` (who gave the name, so a load replaces only its own).
+- `models.py` and a migration: `Concept.meaning`. A load's names have the source `taxonomy`, so it replaces only its own.
+- `importer.py`: a pack's name takes the place of one a load gave, so importing gives the same library before and after a load.
 - `library.py`, `web/openapi.json`, `web/src/api.generated.ts`, `web/src/mocks/fixtures.ts`: a model's answer has `meaning`.
-- `pyproject.toml`: strata-python from its pull request 348 (the client), until that is released.
-- The default port is 8379: strata-taxonomy already uses 8378 (this corrects the entry below too).
 - **new** `tests/unit/test_taxonomy.py`; README, AGENTS.md and the test ledger.
 
 **The library of 3D models (branch `claude/project-thread-g4qog6`)**
@@ -21,8 +20,8 @@ Asked: something like Etch for 3D objects and scenes, starting with simple objec
 - **new** `src/threedee/gltf.py`: packs a glTF and its files into one GLB, reads its geometry, and refuses what the viewer could not show.
 - **new** `thumbs.py`: stills drawn in numpy, in the viewer's opening view and light.
 - **new** `importer.py`, `packs/*.toml`: four CC0 packs, 160 models, each at a pinned commit.
-- **new** `library.py`, `models.py`, `migrations/`: concepts, aliases, variants, packs and models; search; approve, reject and prefer.
+- **new** `library.py`, `models.py`, `migrations/`: concepts, aliases, variants, packs, models and decisions, over `strata_python.assets`, which Etch is to use too.
 - `server/app.py`, `cli.py`: the library's routes, `/api/v1/models/{name}/...` for other apps, and `packs`, `import`, `search` and `get`.
-- `web/`: **new** Library and Model screens on strata-react 3's `ModelViewer`; strata-react's default look in place of the template's palette and faces; every baseline rewritten.
+- `web/`: **new** Library and Model screens on strata-react 3's `AssetLibrary`, `ReviewActions` and `ModelViewer`; strata-react's default look in place of the template's palette and faces; every baseline rewritten.
 - `web/.npmrc`, `.github/dependabot.yml`: third-party releases wait 48 hours, as in the other apps.
 - README, AGENTS.md, NOTICE, `docs/`, `tests/README.md` and the suites' notes: rewritten for the app.

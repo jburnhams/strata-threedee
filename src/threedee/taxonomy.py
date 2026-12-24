@@ -8,12 +8,11 @@ from dataclasses import dataclass, field
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
+from strata_python.assets.names import clean_name
 from strata_python.clients.taxonomy import Found, TaxonomyClient
 
-from threedee.library import clean_name, named
-from threedee.models import Alias, Concept
-
-SOURCE = "taxonomy"
+from threedee.library import MODELS
+from threedee.models import TAXONOMY, Alias, Concept
 
 
 @dataclass
@@ -39,7 +38,7 @@ def load(db: Session, client: TaxonomyClient) -> LoadResult:
     stops half way changes nothing."""
     answers = [(c, client.find(c.name)) for c in db.scalars(select(Concept).order_by(Concept.id))]
     out = LoadResult(concepts=len(answers))
-    db.execute(delete(Alias).where(Alias.source == SOURCE))
+    db.execute(delete(Alias).where(Alias.source == TAXONOMY))
     for concept, found in answers:
         meaning = found.meaning
         concept.meaning = meaning.id if meaning else ""
@@ -50,9 +49,9 @@ def load(db: Session, client: TaxonomyClient) -> LoadResult:
         name = _shared_name(found)
         if not name:
             continue
-        holder = named(db, name)
+        holder = MODELS.named(db, name)
         if holder is None:
-            db.add(Alias(concept.id, name, source=SOURCE))
+            db.add(Alias(concept_id=concept.id, text=name, source=TAXONOMY))
             db.flush()
             out.names += 1
         elif holder[0].id != concept.id:

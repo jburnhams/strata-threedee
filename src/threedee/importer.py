@@ -7,22 +7,22 @@ folder), packs each into one GLB and records it. Imported models are approved: a
 Run again it adds what is new and changes nothing else. A file whose bytes changed at a newer revision becomes a new
 model and the old one is superseded, so an id always means the same bytes; a model a person rejected stays rejected."""
 
-import datetime
 import os
 import tomllib
 from importlib import resources
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
+from strata_python.assets.names import clean_name, parse_tags
 from strata_python.contracts import ApiModel
 from strata_python.files import inside
 from strata_python.http import Http
 
 from threedee import __version__, gltf, settings
-from threedee.library import named
-from threedee.models import Alias, Concept, Model, Pack
+from threedee.library import MODELS
+from threedee.models import TAXONOMY, Alias, Concept, Model, Pack
 
 LICENCES = frozenset({"CC0-1.0", "CC-BY-4.0"})  # what the library takes: free to change, sell and pass on
 Name = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9 '-]*$", max_length=120)]
@@ -125,8 +125,7 @@ def load(db: Session, slug: str, m: Manifest, read: gltf.Read) -> ImportResult:
         turned_down = any(o.status == "rejected" for o in live)
         inherits = any(o.preferred for o in live)
         for o in live:
-            o.status, o.preferred = "superseded", False
-        rival = select(Model.id).where(Model.concept_id == concept.id, Model.variant == e.variant, Model.preferred)
+            MODELS.record(db, o, "superseded", "Its pack has a newer version.", "import")
         width, height, depth = facts.size
         db.add(
             Model(
@@ -134,20 +133,18 @@ def load(db: Session, slug: str, m: Manifest, read: gltf.Read) -> ImportResult:
                 pack_id=pack.id,
                 source_ref=e.file,
                 sha256=sha,
-                variant=e.variant,
-                tags=e.tags,
+                tags=parse_tags([e.variant]),
                 author=e.author or m.author,
                 source=e.source or f"https://github.com/{m.repo}/blob/{m.revision}/{m.folder}/{e.file}{m.ext}",
                 # New bytes of a model somebody turned down deserve a look, not a pass.
                 status="candidate" if turned_down else "approved",
-                preferred=inherits or db.scalar(rival.limit(1)) is None,
+                preferred=inherits and not turned_down,
                 size_bytes=len(data),
                 triangles=facts.triangles,
                 width=width,
                 height=height,
                 depth=depth,
                 real_size=m.real_size,
-                created=datetime.datetime.now(datetime.UTC),
             )
         )
         db.flush()
@@ -160,17 +157,20 @@ def load(db: Session, slug: str, m: Manifest, read: gltf.Read) -> ImportResult:
 
 
 def _concept(db: Session, e: Entry, out: ImportResult) -> Concept:
-    """The concept an entry's name means (its own name, or one it is an alias of), with the entry's aliases added."""
-    found = named(db, e.name)
+    """The concept an entry's name means (its own name, or one it is an alias of), with the entry's aliases added.
+    A name strata-taxonomy gave steps aside for a pack's, so an import does the same before and after a taxonomy load."""
+    db.execute(delete(Alias).where(Alias.source == TAXONOMY, Alias.text.in_([clean_name(e.name), *e.aliases])))
+    found = MODELS.named(db, e.name)
     concept = found[0] if found else None
     if concept is None:
-        concept = Concept(e.name, e.category)
+        concept = Concept(name=clean_name(e.name), category=e.category)
         db.add(concept)
-        db.flush()
+    concept.tags = " ".join(dict.fromkeys([*concept.tags.split(), *e.tags.split()]))
+    db.flush()
     for text in e.aliases:
-        taken = named(db, text)
+        taken = MODELS.named(db, text)
         if taken is None:
-            db.add(Alias(concept.id, text, e.variant))
+            db.add(Alias(concept_id=concept.id, text=text, source="pack", tags=parse_tags([e.variant])))
             db.flush()
         elif taken[0].id != concept.id:
             out.skipped.append(f"{e.file}: {text!r} already means {taken[0].name}.")

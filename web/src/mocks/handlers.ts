@@ -7,7 +7,7 @@
 // state: `server.use(listError)` in a test, `msw.use(listError)` in a story's beforeEach,
 // `states: { error: [listError] }` in the visual config.
 import { delay, HttpResponse, http } from 'msw'
-import type { Decision, ModelDetail, ModelPage } from '../api'
+import type { Action, ModelDetail, ModelPage } from '../api'
 import { files } from './files'
 import { facetsOf, type Held, library, longLibrary, systemNearlyFull as nearlyFull, systemStatus } from './fixtures'
 
@@ -31,7 +31,6 @@ export const paths = {
   glb: '/api/models/:id/model.glb',
   still: '/api/models/:id/still.png',
   decision: '/api/models/:id/decision',
-  prefer: '/api/models/:id/prefer',
 } as const
 
 const refused = (detail: string, status = 400) => HttpResponse.json({ detail }, { status })
@@ -83,16 +82,16 @@ export const handlers = [
   http.post(at(paths.decision), async ({ params, request }) => {
     const m = find(params.id)
     if (!m) return missing(params.id)
-    const now: Held = { ...m, status: ((await request.json()) as { status: Decision }).status }
-    mock.models = mock.models.map(o => (o === m ? now : o))
-    return HttpResponse.json(answer(now))
-  }),
-  http.post(at(paths.prefer), ({ params }) => {
-    const m = find(params.id)
-    if (!m) return missing(params.id)
-    if (m.status !== 'approved') return refused('Approve the model before choosing it for its name.')
-    mock.models = mock.models.map(o => (o.name === m.name && o.variant === m.variant ? { ...o, preferred: o === m } : o))
-    return HttpResponse.json(answer({ ...m, preferred: true }))
+    const { action } = (await request.json()) as { action: Action }
+    if (action === 'prefer') {
+      if (m.status !== 'approved') return refused(`Only an approved model can be preferred; this one is ${m.status}.`)
+      mock.models = mock.models.map(o => (o.name === m.name ? { ...o, preferred: o === m, answers: o === m } : o))
+    } else {
+      const status = ({ approve: 'approved', reject: 'rejected', reopen: 'candidate' } as const)[action]
+      const decisions = [...m.decisions, { status, note: '', actor: 'operator', created: '2026-11-09T10:30:00Z' }]
+      mock.models = mock.models.map(o => (o === m ? { ...o, status, preferred: false, answers: false, decisions } : o))
+    }
+    return HttpResponse.json(answer(find(m.id) as Held))
   }),
 ]
 

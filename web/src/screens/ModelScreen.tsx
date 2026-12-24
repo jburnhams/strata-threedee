@@ -2,22 +2,21 @@
 // was decided and the buttons that change it; then what an app asks for to get it, and where it came from.
 // The viewer brings three.js, most of a megabyte that no other screen needs, so it is loaded with this page.
 import { useQueryClient } from '@tanstack/react-query'
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense } from 'react'
 import { useParams } from 'react-router'
 import {
-  AsyncButton,
   ButtonLink,
   DataView,
   EmptyState,
   format,
   PageHeader,
   PropertyList,
+  ReviewActions,
   Skeleton,
   TextLink,
-  useAsyncAction,
   useLoad,
 } from 'strata-react'
-import { api, type Decision, fullName, glbUrl, keys, type ModelDetail, namedPath, statusWords, stillUrl } from '../api'
+import { type Action, api, fullName, glbUrl, keys, type ModelDetail, namedPath, statusWords, stillUrl } from '../api'
 
 const ModelViewer = lazy(() => import('strata-react/model').then(m => ({ default: m.ModelViewer })))
 
@@ -26,7 +25,7 @@ export function describeModel(m: ModelDetail): string {
   if (m.status === 'candidate') return 'No one has decided on it yet, so no app is given it.'
   if (m.status === 'rejected') return 'It was rejected, so no app is given it.'
   if (m.status === 'superseded') return 'Its pack has a newer version, so this one is kept only for apps that already use it.'
-  if (m.preferred) return `An app that asks for “${fullName(m)}” is given this one.`
+  if (m.answers) return `An app that asks for “${fullName(m)}” is given this one.`
   return `It is approved, but another model is given for “${fullName(m)}”.`
 }
 
@@ -104,64 +103,43 @@ function ModelView({ m }: { m: ModelDetail }) {
               { term: 'Added', value: format.dateTime(m.created) },
             ]}
           />
+          <Decisions m={m} />
         </div>
       </div>
     </div>
   )
 }
 
-const words = {
-  approved: { idle: 'Approve', pending: 'Approving…', done: 'Approved' },
-  rejected: { idle: 'Reject', pending: 'Rejecting…', done: 'Rejected' },
-  preferred: { idle: 'Give this one for its name', pending: 'Choosing…', done: 'Chosen' },
-}
-
-/** What a person can do about this model from where it stands: the first is the one to expect. */
-export function choices(m: Pick<ModelDetail, 'status' | 'preferred'>): (keyof typeof words)[] {
-  if (m.status === 'candidate') return ['approved', 'rejected']
-  if (m.status === 'rejected') return ['approved']
-  if (m.status === 'superseded') return []
-  return m.preferred ? ['rejected'] : ['preferred', 'rejected']
-}
-
-/** The buttons. While one works, and while it says it is done, the row stays as it was when it was pressed: a button that vanished under the finger would take the focus and its own news with it. */
 function Decide({ m }: { m: ModelDetail }) {
   const queryClient = useQueryClient()
-  const [pressed, setPressed] = useState<{ choice: keyof typeof words; row: (keyof typeof words)[] } | null>(null)
-  const action = useAsyncAction(async (choice: keyof typeof words) => {
-    const path = { model_id: m.id }
-    const now =
-      choice === 'preferred'
-        ? await api.post('/api/models/{model_id}/prefer', { path })
-        : await api.post('/api/models/{model_id}/decision', { path, json: { status: choice satisfies Decision } })
+  const decide = async (action: Action) => {
+    const now = await api.post('/api/models/{model_id}/decision', { path: { model_id: m.id }, json: { action, note: '' } })
     queryClient.setQueryData(keys.model(m.id), now)
-    // Choosing one model un-chooses another, and every count may move: read the lot again.
-    await queryClient.invalidateQueries({ queryKey: keys.models })
-  })
-  const row = action.phase === 'idle' || !pressed ? choices(m) : pressed.row
-  if (row.length === 0) return null
+    // Choosing one model un-chooses another, and every count may move: read the lot again. Not waited for: the decision
+    // is kept whether or not the list can be read again.
+    void queryClient.invalidateQueries({ queryKey: keys.models })
+  }
+  // The plain model its name is given anyway has nothing to gain by being chosen for it.
+  const given = m.preferred || (m.answers && !m.variant)
+  return <ReviewActions label={`Decide about ${fullName(m)}`} status={m.status} preferred={given} onDecide={decide} />
+}
+
+/** What was decided, newest first; an import that brought a newer version decides too. */
+function Decisions({ m }: { m: ModelDetail }) {
+  if (m.decisions.length === 0) return null
   return (
-    <div className="grid gap-2">
-      <div className="flex flex-wrap gap-3">
-        {row.map(choice => {
-          const mine = pressed?.choice === choice
-          return (
-            <AsyncButton
-              key={choice}
-              variant={choice === 'rejected' ? 'outline' : 'default'}
-              phase={mine ? action.phase : 'idle'}
-              error={mine ? action.error : undefined}
-              disabled={!mine && action.phase === 'pending'}
-              labels={words[choice]}
-              onClick={() => {
-                setPressed({ choice, row })
-                void action.run(choice)
-              }}
-            />
-          )
-        })}
-      </div>
-      {action.phase === 'error' && <p className="type-body-sm text-danger">{action.error} Nothing was changed.</p>}
-    </div>
+    <section aria-labelledby="decisions" className="grid gap-3">
+      <h2 id="decisions" className="type-heading">
+        Decisions
+      </h2>
+      <ul className="grid gap-2">
+        {m.decisions.toReversed().map(d => (
+          <li key={d.created} className="type-body-sm">
+            {statusWords[d.status]}, {format.dateTime(d.created)}
+            {d.note && <span className="block text-muted-foreground">{d.note}</span>}
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

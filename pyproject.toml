@@ -12,7 +12,7 @@ dependencies = [
     # The shared server code (settings, web serving, CLI commands, contracts, the database, the test plugin and the gate).
     # It brings FastAPI, uvicorn and pydantic at the versions it was tested with; [db] adds SQLAlchemy, Alembic and psycopg.
     # From 1.0 on only a major release may break, so cap below the next major; dependabot moves the lock inside the range.
-    "strata-python[db]>=1.0.13,<2",
+    "strata-python[db]>=1.0.36,<2",
     "numpy>=2",       # reads a model's points and draws its thumbnail
     "pillow>=13,<14", # reads a model's textures and writes the thumbnail; the range is strata-python's
     "tzdata; sys_platform == 'win32'",   # IANA timezone database, needed on Windows for zoneinfo
@@ -23,7 +23,7 @@ threedee = "threedee.cli:main"
 
 [dependency-groups]
 dev = [
-    "strata-python[dev]",   # ruff, pyright, ty, httpx and the pytest plugins at the versions strata-check expects
+    "strata-python[dev]>=1.0.36",   # ruff, pyright, ty, httpx and the pytest plugins at the versions strata-check expects
     "hypothesis>=6",
     "diff-cover>=9",
 ]
@@ -79,10 +79,6 @@ file = "src/threedee/strata-db.toml"
 
 [tool.ty.environment]
 extra-paths = ["tests/utils"]
-
-[tool.uv.sources]
-# strata-python#348 (clients.taxonomy), until it is released; then drop this and raise the floor above.
-strata-python = { git = "https://github.com/jburnhams/strata-python", rev = "0b64159237f13d771e0e26c85efb471e0035a4d6" }
 
 [tool.uv]
 # Third-party releases must be 48 hours old before we take them (a hijacked release is usually pulled within that).

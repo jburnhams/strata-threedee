@@ -5,7 +5,7 @@ import { fullName, namedPath } from '../../src/api'
 import { facetsOf, library, longLibrary, systemNearlyFull, systemStatus } from '../../src/mocks/fixtures'
 import { modelPage } from '../../src/mocks/handlers'
 import { describeLibrary } from '../../src/screens/LibraryScreen'
-import { choices, describeModel, sizeWords } from '../../src/screens/ModelScreen'
+import { describeModel, sizeWords } from '../../src/screens/ModelScreen'
 import { describeDisk, homeDisk, ofSize } from '../../src/screens/SystemScreen'
 
 describe('a model in words', () => {
@@ -16,18 +16,13 @@ describe('a model in words', () => {
     expect(namedPath({ name: 'tree', variant: 'in autumn' })).toBe('/api/v1/models/tree/model.glb?variant=in%20autumn')
   })
 
-  it('says whether an app is given it, and offers what can be done about that', () => {
-    const [preferred, , , , another, waiting, rejected, replaced] = library
-    expect(describeModel(preferred)).toBe('An app that asks for “tree” is given this one.')
-    expect(choices(preferred)).toEqual(['rejected'])
+  it('says whether an app is given it', () => {
+    const [given, , , , another, waiting, rejected, replaced] = library
+    expect(describeModel(given)).toBe('An app that asks for “tree” is given this one.')
     expect(describeModel(another)).toBe('It is approved, but another model is given for “tree”.')
-    expect(choices(another)).toEqual(['preferred', 'rejected'])
     expect(describeModel(waiting)).toMatch(/^No one has decided/)
-    expect(choices(waiting)).toEqual(['approved', 'rejected'])
     expect(describeModel(rejected)).toMatch(/^It was rejected/)
-    expect(choices(rejected)).toEqual(['approved'])
     expect(describeModel(replaced)).toMatch(/newer version/)
-    expect(choices(replaced)).toEqual([])
   })
 
   it('gives a size only where the file knows it', () => {

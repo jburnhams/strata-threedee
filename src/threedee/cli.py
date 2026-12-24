@@ -113,7 +113,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     f.set_defaults(fn=cmd_search)
     g = sub.add_parser("get", help="the model a name is answered with")
     g.add_argument("name")
-    g.add_argument("--variant", help='how it differs from the plain thing, such as "chopped"')
+    g.add_argument("--variant", default="", help='how it differs from the plain thing, such as "chopped"')
     g.add_argument("-o", "--out", help="write its GLB file here")
     g.set_defaults(fn=cmd_get)
     shared.add_set(sub, settings.SETTINGS)

@@ -20,10 +20,19 @@ const shared = {
   aliases: [] as string[],
   meaning: '',
   tags: [] as string[],
-  preferred: true,
+  preferred: false,
+  answers: true,
+  decisions: [] as ModelDetail['decisions'],
   sha256: '12a256a7ebbf4fe5541700540ee4ae251c427dabd98c72fe24c413f009af9d3b',
   licence: 'CC0-1.0',
   created: '2026-11-09T09:12:00Z',
+}
+const turnedDown = { status: 'rejected' as const, note: '', actor: 'operator', created: '2026-11-09T10:00:00Z' }
+const replaced = {
+  status: 'superseded' as const,
+  note: 'Its pack has a newer version.',
+  actor: 'import',
+  created: '2026-11-09T10:00:00Z',
 }
 const tree = {
   ...shared,
@@ -75,10 +84,10 @@ export const library: Held[] = [
     height: 0.25,
     depth: 0.25,
   },
-  { ...tree, id: 5, file: 'treeInAutumn', preferred: false },
-  { ...tree, id: 6, file: 'treeInAutumn', preferred: false, status: 'candidate' },
-  { ...tree, id: 7, file: 'treeInAutumn', preferred: false, status: 'rejected' },
-  { ...tree, id: 8, file: 'treeInAutumn', preferred: false, status: 'superseded' },
+  { ...tree, id: 5, file: 'treeInAutumn', answers: false },
+  { ...tree, id: 6, file: 'treeInAutumn', answers: false, status: 'candidate' },
+  { ...tree, id: 7, file: 'treeInAutumn', answers: false, status: 'rejected', decisions: [turnedDown] },
+  { ...tree, id: 8, file: 'treeInAutumn', answers: false, status: 'superseded', decisions: [replaced] },
 ]
 
 /** A library of 100 approved models, for paging: three pages of 48. */

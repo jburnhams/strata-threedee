@@ -5,10 +5,11 @@ from contextlib import AbstractContextManager
 
 import pytest
 from fastapi import FastAPI, HTTPException
+from shapes import ENTRIES, a_pack, reader
 from sqlalchemy.orm import Session
 from strata_python.clients.taxonomy import TaxonomyClient, Unavailable
 
-from threedee import cli, db, library, taxonomy
+from threedee import cli, db, importer, library, taxonomy
 
 Live = Callable[..., AbstractContextManager[str]]
 
@@ -94,3 +95,14 @@ def test_a_service_that_stops_half_way_changes_nothing(
         assert (carrot.meaning, carrot.aliases) == ("", [])
         with pytest.raises(Unavailable):
             taxonomy.load(s, TaxonomyClient(url, retries=0))
+
+
+def test_a_pack_name_takes_the_place_of_one_the_taxonomy_gave(library_db: Session, live_app: Live):
+    answers = {"carrot": _found("carrot-n", "bunny snack"), "car": _found("car-n", "automobile")}
+    with live_app(_Service(**answers).app()) as url:
+        assert taxonomy.load(library_db, TaxonomyClient(url)).names == 2
+    entry = ENTRIES[0].model_copy(update={"name": "automobile", "aliases": ["bunny snack"]})
+    r = importer.load(library_db, "more", a_pack(title="More", models=[entry]), reader())
+    assert (r.added, r.skipped) == (1, [])
+    # Its own thing, with the name the carrot had been given.
+    assert [library.find(library_db, n).name for n in ("automobile", "bunny snack")] == ["automobile", "automobile"]
