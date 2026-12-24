@@ -6,7 +6,9 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 **Our own models, built by script** — asked: parity with Etch, "for every etch concept with a picture, see if we have a 3d model or if not create one"; then the key-concepts list first.
 
-- **new** `made/`: `kit.py`, `build.py`, `flags.json`, `README.md` and `models/*.py`: 1,217 low-poly models (CC0), not yet imported.
+- **new** `made/`: `kit.py`, `build.py`, `flags.json`, `README.md` and `models/*.py`: 1,217 low-poly models (CC0).
+- **new** `made/manifest.py` and `src/threedee/packs/made.toml`: the list they are imported by.
+- `src/threedee/importer.py`, `cli.py`: a pack may have no repository (read with `--folder`, left out of a plain `threedee import`); names may have `:` and accents, as Etch's do. Tests in `tests/unit/test_importer.py`.
 - `src/threedee/packs/low-poly.toml`: 13 more files of the collection that are things Etch has pictures of.
 - `pyproject.toml`: in `made/**` only, ruff allows seeded `random` and curly apostrophes, and the flag fetch and `rsvg-convert` call.
 

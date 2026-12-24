@@ -19,10 +19,15 @@ checked against the SHA-1 in `flags.json`, and kept in `made/cache/`.
   there are too many triangles, and with `--sheet` draws each from two sides as the library would. Look at the sheet.
 - A name is the one Etch or the word list uses, exactly.
 
+## Into the library
+
+```bash
+uv run python made/manifest.py build/ categories.json   # rewrites src/threedee/packs/made.toml after models change
+uv run threedee import made --folder build/
+```
+
 ## Not yet done
 
-- They are not in the library: that needs a `made` pack the importer can read from a build folder, and names with `:`
-  and accents, after the move to strata-taxonomy (PR #4).
 - No model: oman's flag (not public domain), the list's "describing" words (tall, wet, angry), uncle and aunt (nothing
   tells them apart), shoulder, knee, wrist, elbow, ankle, chin, forehead, cheek, eyebrow, eyelid and skin (each alone
   reads as something else), and ceiling.
