@@ -3,19 +3,62 @@
   "schemas": {
    "DecisionIn": {
     "properties": {
+     "action": {
+      "enum": [
+       "approve",
+       "reject",
+       "reopen",
+       "prefer"
+      ],
+      "title": "Action",
+      "type": "string"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     }
+    },
+    "required": [
+     "action"
+    ],
+    "title": "DecisionIn",
+    "type": "object"
+   },
+   "DecisionOut": {
+    "description": "One decision. `actor` is the label recorded, never a claim about who a person is.",
+    "properties": {
+     "actor": {
+      "title": "Actor",
+      "type": "string"
+     },
+     "created": {
+      "format": "date-time",
+      "title": "Created",
+      "type": "string"
+     },
+     "note": {
+      "title": "Note",
+      "type": "string"
+     },
      "status": {
       "enum": [
+       "candidate",
        "approved",
-       "rejected"
+       "rejected",
+       "superseded"
       ],
       "title": "Status",
       "type": "string"
      }
     },
     "required": [
-     "status"
+     "status",
+     "note",
+     "actor",
+     "created"
     ],
-    "title": "DecisionIn",
+    "title": "DecisionOut",
     "type": "object"
    },
    "Facets": {
@@ -124,6 +167,10 @@
       "title": "Aliases",
       "type": "array"
      },
+     "answers": {
+      "title": "Answers",
+      "type": "boolean"
+     },
      "author": {
       "title": "Author",
       "type": "string"
@@ -136,6 +183,13 @@
       "format": "date-time",
       "title": "Created",
       "type": "string"
+     },
+     "decisions": {
+      "items": {
+       "$ref": "#/components/schemas/DecisionOut"
+      },
+      "title": "Decisions",
+      "type": "array"
      },
      "depth": {
       "title": "Depth",
@@ -225,6 +279,7 @@
      "aliases",
      "tags",
      "preferred",
+     "answers",
      "sha256",
      "size_bytes",
      "triangles",
@@ -236,7 +291,8 @@
      "source",
      "pack_title",
      "licence",
-     "created"
+     "created",
+     "decisions"
     ],
     "title": "ModelDetail",
     "type": "object"
@@ -803,45 +859,6 @@
     "summary": "Get File"
    }
   },
-  "/api/models/{model_id}/prefer": {
-   "post": {
-    "operationId": "post_prefer_api_models__model_id__prefer_post",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "model_id",
-      "required": true,
-      "schema": {
-       "title": "Model Id",
-       "type": "integer"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ModelDetail"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Post Prefer"
-   }
-  },
   "/api/models/{model_id}/still.png": {
    "get": {
     "operationId": "get_still_api_models__model_id__still_png_get",
@@ -995,15 +1012,9 @@
       "name": "variant",
       "required": false,
       "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Variant"
+       "default": "",
+       "title": "Variant",
+       "type": "string"
       }
      }
     ],
@@ -1050,15 +1061,9 @@
       "name": "variant",
       "required": false,
       "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Variant"
+       "default": "",
+       "title": "Variant",
+       "type": "string"
       }
      }
     ],
@@ -1106,15 +1111,9 @@
       "name": "variant",
       "required": false,
       "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Variant"
+       "default": "",
+       "title": "Variant",
+       "type": "string"
       }
      }
     ],

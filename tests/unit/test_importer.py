@@ -52,13 +52,14 @@ def test_run_again_it_changes_nothing_and_new_bytes_supersede_the_old(library_db
     moved = importer.load(library_db, "shapes", a_pack(revision="b" * 40), reader(files))
     assert (moved.added, moved.replaced, moved.already_there) == (0, 1, 3)
     new = library.find(library_db, "carrot")
-    assert (new.id, new.height, new.preferred) == (5, 7, True)
+    assert (new.id, new.height, new.answers) == (5, 7, True)
     old = library.detail(library_db, 1)
-    assert (old.status, old.preferred, old.height) == ("superseded", False, 1)  # the old id still means the old bytes
+    assert (old.status, old.answers, old.height) == ("superseded", False, 1)  # the old id still means the old bytes
 
 
 def test_a_rejected_model_stays_rejected_and_its_new_version_waits_for_a_person(library_db: Session):
-    library.decide(library_db, 1, "rejected")
+    library.decide(library_db, 1, "reopen")
+    library.decide(library_db, 1, "reject")
     importer.load(library_db, "shapes", a_pack(), reader())
     assert library.detail(library_db, 1).status == "rejected"
     files = pack_files() | box("carrot", {"scale": [1, 7, 1]})

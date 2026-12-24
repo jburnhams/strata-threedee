@@ -42,7 +42,8 @@ def test_an_app_gets_a_model_by_name_or_is_told_there_is_none(server: str):
 
 
 def test_a_decision_over_http_is_seen_by_the_cli(server: str, cli: Cli):
-    assert call(server, "POST", "/api/models/3/decision", {"status": "rejected"})[0] == 200
+    for action in ("reopen", "reject"):
+        assert call(server, "POST", "/api/models/3/decision", {"action": action})[0] == 200
     assert '"id": 4' in cli("get", "car").stdout
     assert json.loads(call(server, "GET", "/api/system")[1])["models"] == 3
 

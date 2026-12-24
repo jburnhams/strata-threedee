@@ -31,7 +31,7 @@ export default defineVisualConfig({
           failed: {
             handlers: [decisionFails],
             setup: async page => {
-              await page.getByRole('button', { name: 'Reject' }).click()
+              await page.getByRole('button', { name: 'Put back to waiting' }).click()
               await page.getByText('Nothing was changed').waitFor()
             },
           },

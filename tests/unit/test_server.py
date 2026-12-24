@@ -80,15 +80,21 @@ def test_another_app_asks_by_name(stocked: TestClient):
 
 
 def test_a_person_decides(stocked: TestClient):
-    assert stocked.post("/api/models/1/decision", json={"status": "rejected"}).json()["status"] == "rejected"
-    refused = stocked.post("/api/models/1/prefer")
+    def decide(action: str, note: str = ""):
+        return stocked.post("/api/models/1/decision", json={"action": action, "note": note})
+
+    refused = decide("reject")
     assert (refused.status_code, refused.json()["detail"]) == (
         400,
-        "Approve the model before choosing it for its name.",
+        "Only a waiting model can be rejected; this one is approved.",
     )
-    assert stocked.post("/api/models/1/decision", json={"status": "approved"}).json()["status"] == "approved"
-    assert stocked.post("/api/models/1/prefer").json()["preferred"] is True
-    assert stocked.post("/api/models/1/decision", json={"status": "superseded"}).status_code == 422
+    assert decide("reopen").json()["status"] == "candidate"
+    assert decide("reject", "too dark").json()["decisions"][-1]["note"] == "too dark"
+    assert decide("prefer").status_code == 400
+    assert decide("reopen").json()["answers"] is False
+    assert decide("approve").json()["status"] == "approved"
+    assert decide("prefer").json()["preferred"] is True
+    assert decide("superseded").status_code == 422
 
 
 def test_system_settings_and_main(stocked: TestClient, monkeypatch: pytest.MonkeyPatch):
@@ -99,5 +105,5 @@ def test_system_settings_and_main(stocked: TestClient, monkeypatch: pytest.Monke
 
     runs: list[tuple[str, int, str]] = []
     monkeypatch.setattr(uvicorn, "run", lambda app, host, port, log_level: runs.append((host, port, log_level)))
-    server_app.main(["--host", "127.0.0.1", "--port", "8378"])
-    assert runs == [("127.0.0.1", 8378, "warning")]
+    server_app.main(["--host", "127.0.0.1", "--port", "8379"])
+    assert runs == [("127.0.0.1", 8379, "warning")]

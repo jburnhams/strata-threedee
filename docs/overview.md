@@ -10,7 +10,7 @@ Apps such as Flashtap and Etch need simple 3D objects by name: to turn round on 
 - **Concept**: the plain name a thing goes by, the same words Etch uses, with a category. Aliases ("motor car") are other names for it; an alias can mean one variant ("double bed" is bed, double). One text never means two things.
 - **Variant**: a difference within a concept (chopped, small, autumn). A synonym is an alias, never a second concept.
 - **Pack**: where models came from, with its licence, repository and commit.
-- **Status**: `candidate`, `approved`, `rejected`, `superseded`. Only approved models are given by name. `preferred` marks the one a name and variant get when there are several.
+- **Status**: `candidate`, `approved`, `rejected`, `superseded`. Only approved models are given by name. A waiting model is approved or rejected; an approved or rejected one goes back to waiting first; a superseded one can be brought back. Each decision is kept. `preferred` marks the one a person chose for a name; until then it gets the plain model that has been there longest.
 
 ## How a pack comes in
 

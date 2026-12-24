@@ -1,6 +1,6 @@
 """The application server: `./threedee serve` starts the FastAPI backend and serves the built React app.
 
-    ./threedee serve [--host 127.0.0.1] [--port 8378]
+    ./threedee serve [--host 127.0.0.1] [--port 8379]
 
 From strata-python: GET /api/health, GET and PUT /api/settings, GET /api/system, /api/docs, /api/openapi.json, the
 error answers ({detail, payload}) and the web app's pages. This app's own routes:
@@ -10,8 +10,7 @@ error answers ({detail, payload}) and the web app's pages. This app's own routes
     GET  /api/models/{id}                   one model, with its maker, licence and size
     GET  /api/models/{id}/model.glb         its file      (an id always means the same bytes, so both are kept for good)
     GET  /api/models/{id}/still.png         its thumbnail
-    POST /api/models/{id}/decision {status} approve or reject it
-    POST /api/models/{id}/prefer            answer its name with it
+    POST /api/models/{id}/decision {action, note}   approve, reject or reopen it, or prefer it for its name
 
 For the other apps, by name (404 when there is none, so the caller can use a picture instead):
 
@@ -52,7 +51,8 @@ def _binary(media_type: str) -> dict[int | str, dict[str, Any]]:
 
 
 class DecisionIn(BaseModel):
-    status: library.Decision
+    action: library.Action
+    note: str = ""
 
 
 def create_app() -> FastAPI:
@@ -100,23 +100,19 @@ def create_app() -> FastAPI:
 
     @app.post("/api/models/{model_id}/decision")
     def post_decision(model_id: int, b: DecisionIn, s: DbSession) -> library.ModelDetail:
-        return library.decide(s, model_id, b.status)
-
-    @app.post("/api/models/{model_id}/prefer")
-    def post_prefer(model_id: int, s: DbSession) -> library.ModelDetail:
-        return library.prefer(s, model_id)
+        return library.decide(s, model_id, b.action, b.note)
 
     @app.get("/api/v1/models/{name}/meta")
-    def get_named(name: str, s: DbSession, variant: str | None = None) -> library.ModelDetail:
+    def get_named(name: str, s: DbSession, variant: str = "") -> library.ModelDetail:
         return library.find(s, name, variant)
 
     @app.get("/api/v1/models/{name}/model.glb", response_class=FileResponse, responses=_binary(GLB))
-    def get_named_file(name: str, s: DbSession, variant: str | None = None) -> FileResponse:
+    def get_named_file(name: str, s: DbSession, variant: str = "") -> FileResponse:
         path = library.glb_path(library.find(s, name, variant).sha256)
         return FileResponse(path, media_type=GLB, headers={"Cache-Control": BY_NAME})
 
     @app.get("/api/v1/models/{name}/still.png", response_class=FileResponse, responses=_binary(PNG))
-    def get_named_still(name: str, s: DbSession, variant: str | None = None) -> FileResponse:
+    def get_named_still(name: str, s: DbSession, variant: str = "") -> FileResponse:
         path = library.still_path(library.find(s, name, variant).sha256)
         return FileResponse(path, media_type=PNG, headers={"Cache-Control": BY_NAME})
 
@@ -125,4 +121,4 @@ def create_app() -> FastAPI:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    web.serve(create_app(), argv, default_port=8378, banner=f"models and records: {settings.SETTINGS.home()}")
+    web.serve(create_app(), argv, default_port=8379, banner=f"models and records: {settings.SETTINGS.home()}")

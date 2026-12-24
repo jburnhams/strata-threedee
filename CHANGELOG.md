@@ -7,12 +7,12 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 **The library of 3D models (branch `claude/project-thread-g4qog6`)**
 Asked: something like Etch for 3D objects and scenes, starting with simple objects for Flashtap and Etch from openly licensed packs, shown in the browser with three.js. This turns the template into that app and drops its sample (greetings, the log, the settings form). The template's own changelog is in python-app-template.
 
-- `src/app/` is now `src/threedee/`, the command `threedee`, the port 8378 and the environment prefix `THREEDEE`.
+- `src/app/` is now `src/threedee/`, the command `threedee`, the port 8379 and the environment prefix `THREEDEE`.
 - **new** `src/threedee/gltf.py`: packs a glTF and its files into one GLB, reads its geometry, and refuses what the viewer could not show.
 - **new** `thumbs.py`: stills drawn in numpy, in the viewer's opening view and light.
 - **new** `importer.py`, `packs/*.toml`: four CC0 packs, 160 models, each at a pinned commit.
-- **new** `library.py`, `models.py`, `migrations/`: concepts, aliases, variants, packs and models; search; approve, reject and prefer.
+- **new** `library.py`, `models.py`, `migrations/`: concepts, aliases, variants, packs, models and decisions, over `strata_python.assets`, which Etch is to use too.
 - `server/app.py`, `cli.py`: the library's routes, `/api/v1/models/{name}/...` for other apps, and `packs`, `import`, `search` and `get`.
-- `web/`: **new** Library and Model screens on strata-react 3's `ModelViewer`; strata-react's default look in place of the template's palette and faces; every baseline rewritten.
+- `web/`: **new** Library and Model screens on strata-react 3's `AssetLibrary`, `ReviewActions` and `ModelViewer`; strata-react's default look in place of the template's palette and faces; every baseline rewritten.
 - `web/.npmrc`, `.github/dependabot.yml`: third-party releases wait 48 hours, as in the other apps.
 - README, AGENTS.md, NOTICE, `docs/`, `tests/README.md` and the suites' notes: rewritten for the app.

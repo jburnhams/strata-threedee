@@ -18,7 +18,7 @@ export type ModelDetail = Schema<'ModelDetail'>
 export type ModelPage = Schema<'Page_ModelSummary_'>
 export type Facets = Schema<'Facets'>
 export type Status = ModelSummary['status']
-export type Decision = Schema<'DecisionIn'>['status']
+export type Action = Schema<'DecisionIn'>['action']
 /** `GET /api/system`: strata-python's SystemInfo plus this app's own numbers (src/threedee/system.py AppNumbers),
  *  merged into one schema by `add_system`, so nothing here is written by hand. */
 export type SystemStatus = Schema<'StrataThreedeeSystemInfo'>

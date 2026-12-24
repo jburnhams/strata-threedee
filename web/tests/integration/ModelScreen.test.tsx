@@ -41,30 +41,35 @@ describe('Model', () => {
 
   it('gives another model for a name, and the library agrees', async () => {
     const { user } = openApp('/models/5')
-    await user.click(await screen.findByRole('button', { name: 'Give this one for its name' }))
+    await user.click(await screen.findByRole('button', { name: 'Use for its name' }))
     expect(await screen.findByText('An app that asks for “tree” is given this one.')).toBeInTheDocument()
-    expect(mock.models.filter(m => m.preferred && m.name === 'tree' && !m.variant).map(m => m.id)).toEqual([5])
+    expect(mock.models.filter(m => m.preferred).map(m => m.id)).toEqual([5])
   })
 
-  it('rejects one, which leaves the library', async () => {
+  it('takes one out of use: back to waiting, then rejected, with both decisions kept', async () => {
     const { user } = openApp('/models/3')
-    await user.click(await screen.findByRole('button', { name: 'Reject' }))
+    expect(screen.queryByRole('heading', { name: 'Decisions' })).toBeNull()
+    await user.click(await screen.findByRole('button', { name: 'Put back to waiting' }))
+    await user.click(await screen.findByRole('button', { name: 'Reject' }, { timeout: 4000 }))
     expect(await screen.findByText('It was rejected, so no app is given it.')).toBeInTheDocument()
+    const decided = within(screen.getByRole('region', { name: 'Decisions' })).getAllByRole('listitem')
+    expect(decided.map(d => d.textContent?.split(',')[0])).toEqual(['Rejected', 'Waiting for a decision'])
     await user.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Library' }))
-    expect(await screen.findByRole('link', { name: 'baguette' })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'cushion' })).toBeNull()
+    expect(await screen.findByRole('link', { name: 'baguette, food' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /cushion/ })).toBeNull()
   })
 
-  it('offers nothing to decide on a replaced one', async () => {
+  it('says why one was replaced, and can bring it back', async () => {
     openApp('/models/8')
     expect(await screen.findByText(/newer version, so this one is kept/)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Approve|Reject|Give/ })).toBeNull()
+    expect(screen.getByText('Its pack has a newer version.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Bring this one back' })).toBeInTheDocument()
   })
 
   it('says a decision was not kept', async () => {
     server.use(decisionFails)
     const { user } = openApp('/models/3')
-    await user.click(await screen.findByRole('button', { name: 'Reject' }))
+    await user.click(await screen.findByRole('button', { name: 'Put back to waiting' }))
     expect(await screen.findByText('The server could not answer (503). Nothing was changed.')).toBeInTheDocument()
   })
 

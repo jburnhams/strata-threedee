@@ -11,7 +11,7 @@ uv sync                              # creates .venv from uv.lock (install uv: h
 uv run threedee import               # fetch every pack from GitHub, at a pinned commit (about a minute)
 uv run threedee get "double bed" -o bed.glb
 cd web && npm ci && npm run build    # the web app
-uv run threedee serve                # http://127.0.0.1:8378/
+uv run threedee serve                # http://127.0.0.1:8379/
 ```
 
 `threedee import SLUG --folder DIR` reads a pack from a checkout instead. `threedee packs` lists the packs and `threedee search chopped carrot` looks through what was imported.

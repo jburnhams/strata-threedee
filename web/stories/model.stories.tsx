@@ -20,6 +20,6 @@ export const FileGone: Story = { beforeEach: ({ msw }) => msw.use(glbGone) }
 export const Loading: Story = { beforeEach: ({ msw }) => msw.use(modelLoading) }
 export const NoSuchModel: Story = { render: () => <AppAt route="/models/99" /> }
 export const ServerError: Story = { beforeEach: ({ msw }) => msw.use(modelError) }
-/** Press Reject to see it. */
+/** Press Put back to waiting to see it. */
 export const DecisionFails: Story = { beforeEach: ({ msw }) => msw.use(decisionFails), tags: ['no-visual'] }
 export const Phone: Story = { tags: ['visual-phone'] }

@@ -21,7 +21,7 @@ describe('Library', () => {
     await tiles()
     await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'pillow')
     await waitFor(async () => expect(await tiles()).toHaveLength(1))
-    expect(screen.getByRole('link', { name: 'cushion' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'cushion, household' })).toBeInTheDocument()
     expect(router.state.location.search).toBe('?q=pillow')
   })
 
