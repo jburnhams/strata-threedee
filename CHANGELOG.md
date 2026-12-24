@@ -4,6 +4,12 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-24
 
+**Our own models, built by script** — asked: parity with Etch, "for every etch concept with a picture, see if we have a 3d model or if not create one"; then the key-concepts list first.
+
+- **new** `made/`: `kit.py`, `build.py`, `flags.json`, `README.md` and `models/*.py`: 1,217 low-poly models (CC0), not yet imported.
+- `src/threedee/packs/low-poly.toml`: 13 more files of the collection that are things Etch has pictures of.
+- `pyproject.toml`: in `made/**` only, ruff allows seeded `random` and curly apostrophes, and the flag fetch and `rsvg-convert` call.
+
 **The library's names are tied to the shared word lists (branch `claude/project-thread-iesqfr`)**
 Asked: get the word lists in, so this app, Etch and Flashtap use the same names. The names were typed by hand into each pack; now each thing also has the meaning and the name the other apps know it by.
 
