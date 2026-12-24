@@ -52,7 +52,7 @@ class Alias(AliasRow, Base):
     __table_args__ = (UniqueConstraint("text", name="uq_aliases_text"),)
 
 
-class Model(AssetRow, Base):
+class Model(AssetRow, Base, kw_only=True):
     """One GLB of a concept. The file and what was measured in it never change; `status` and `preferred` do. `tags` is
     how it differs from the plain thing ("chopped"), nothing for the plain thing; `source_ref` is its name in its pack.
     Ids grow and are never reused, so a URL with an id always means the same bytes: hence AUTOINCREMENT on SQLite."""
@@ -64,6 +64,7 @@ class Model(AssetRow, Base):
     )
 
     pack_id: Mapped[int] = mapped_column(ForeignKey("packs.id"), index=True)
+    sha256: Mapped[str] = mapped_column(String(64), index=True)  # of the file, which is named by it
     author: Mapped[str] = mapped_column(String(120))
     source: Mapped[str] = mapped_column(String(300))  # a page where a person can check where it came from
     size_bytes: Mapped[int] = mapped_column(Integer)
