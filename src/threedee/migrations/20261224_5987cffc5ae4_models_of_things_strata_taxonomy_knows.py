@@ -1,8 +1,8 @@
-"""models
+"""models of things strata-taxonomy knows
 
-Revision ID: 0865b4423309
+Revision ID: 5987cffc5ae4
 Revises:
-Create Date: 2026-12-24 14:10:52.473389
+Create Date: 2026-12-24 19:37:35.906127
 
 """
 
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = "0865b4423309"
+revision: str = "5987cffc5ae4"
 down_revision: str | Sequence[str] | None = None
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
@@ -24,18 +24,10 @@ def upgrade() -> None:
     op.create_table(
         "concepts",
         sa.Column("id", sa.Integer(), nullable=False),
-        sa.Column("name", sa.String(length=120), nullable=False),
-        sa.Column("heading", sa.String(length=160), server_default="", nullable=False),
-        sa.Column("plural", sa.String(length=120), server_default="", nullable=False),
-        sa.Column("category", sa.String(length=60), server_default="", nullable=False),
-        sa.Column("tags", sa.Text(), server_default="", nullable=False),
-        sa.Column("variants", sa.String(length=400), server_default="", nullable=False),
+        sa.Column("ref", sa.Integer(), nullable=False),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_concepts")),
-        sa.UniqueConstraint("name", name=op.f("uq_concepts_name")),
+        sa.UniqueConstraint("ref", name=op.f("uq_concepts_ref")),
     )
-    with op.batch_alter_table("concepts", schema=None) as batch_op:
-        batch_op.create_index(batch_op.f("ix_concepts_category"), ["category"], unique=False)
-
     op.create_table(
         "packs",
         sa.Column("id", sa.Integer(), nullable=False),
@@ -49,25 +41,9 @@ def upgrade() -> None:
         sa.UniqueConstraint("slug", name=op.f("uq_packs_slug")),
     )
     op.create_table(
-        "aliases",
-        sa.Column("id", sa.Integer(), nullable=False),
-        sa.Column("concept_id", sa.Integer(), nullable=False),
-        sa.Column("text", sa.String(length=120), nullable=False),
-        sa.Column("source", sa.String(length=20), nullable=False),
-        sa.Column("tags", sa.String(length=400), server_default="", nullable=False),
-        sa.ForeignKeyConstraint(
-            ["concept_id"], ["concepts.id"], name=op.f("fk_aliases_concept_id_concepts"), ondelete="CASCADE"
-        ),
-        sa.PrimaryKeyConstraint("id", name=op.f("pk_aliases")),
-        sa.UniqueConstraint("text", name="uq_aliases_text"),
-    )
-    with op.batch_alter_table("aliases", schema=None) as batch_op:
-        batch_op.create_index(batch_op.f("ix_aliases_concept_id"), ["concept_id"], unique=False)
-        batch_op.create_index(batch_op.f("ix_aliases_text"), ["text"], unique=False)
-
-    op.create_table(
         "models",
         sa.Column("pack_id", sa.Integer(), nullable=False),
+        sa.Column("sha256", sa.String(length=64), nullable=False),
         sa.Column("author", sa.String(length=120), nullable=False),
         sa.Column("source", sa.String(length=300), nullable=False),
         sa.Column("size_bytes", sa.Integer(), nullable=False),
@@ -82,7 +58,6 @@ def upgrade() -> None:
         sa.Column("tags", sa.String(length=400), server_default="", nullable=False),
         sa.Column("preferred", sa.Boolean(), server_default="0", nullable=False),
         sa.Column("source_ref", sa.String(length=200), server_default="", nullable=False),
-        sa.Column("sha256", sa.String(length=64), nullable=False),
         sa.Column("created", sa.DateTime(timezone=True), nullable=False),
         sa.Column("decided", sa.DateTime(timezone=True), nullable=True),
         sa.ForeignKeyConstraint(["concept_id"], ["concepts.id"], name=op.f("fk_models_concept_id_concepts")),
@@ -130,14 +105,6 @@ def downgrade() -> None:
         batch_op.drop_index(batch_op.f("ix_models_concept_id"))
 
     op.drop_table("models")
-    with op.batch_alter_table("aliases", schema=None) as batch_op:
-        batch_op.drop_index(batch_op.f("ix_aliases_text"))
-        batch_op.drop_index(batch_op.f("ix_aliases_concept_id"))
-
-    op.drop_table("aliases")
     op.drop_table("packs")
-    with op.batch_alter_table("concepts", schema=None) as batch_op:
-        batch_op.drop_index(batch_op.f("ix_concepts_category"))
-
     op.drop_table("concepts")
     # ### end Alembic commands ###

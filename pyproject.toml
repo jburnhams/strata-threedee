@@ -7,7 +7,7 @@ name = "strata-threedee"
 version = "0.1.0"        # the single source of truth: `threedee.__version__` reads it back with importlib.metadata
 description = "The strata apps' library of 3D models: openly licensed packs kept as GLB, found by name, shown in the browser"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.13"
 dependencies = [
     # The shared server code (settings, web serving, CLI commands, contracts, the database, the test plugin and the gate).
     # It brings FastAPI, uvicorn and pydantic at the versions it was tested with; [db] adds SQLAlchemy, Alembic and psycopg.
@@ -57,7 +57,7 @@ fail_under = 99
 
 [tool.ruff]
 line-length = 120
-target-version = "py311"
+target-version = "py313"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "C4", "PT", "S", "TID"]
@@ -71,7 +71,7 @@ ignore = ["E501"]        # the formatter wraps code; long comments and docstring
 
 [tool.pyright]
 include = ["src"]
-pythonVersion = "3.11"
+pythonVersion = "3.13"
 typeCheckingMode = "strict"
 
 [tool.strata-db]
@@ -85,3 +85,7 @@ extra-paths = ["tests/utils"]
 # Our own package is exempt. Override another only with the owner's permission, with a comment saying why.
 exclude-newer = "48 hours"
 exclude-newer-package = { strata-python = false }
+
+# Until the release with `assets.referenced` is out.
+[tool.uv.sources]
+strata-python = { git = "https://github.com/jburnhams/strata-python", rev = "580522f946ad4b3d16e666a0639d73f64502ce65" }

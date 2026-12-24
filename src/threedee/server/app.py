@@ -31,6 +31,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from strata_python import web
+from strata_python.clients.taxonomy import Unavailable
 from strata_python.contracts import Page
 from strata_python.db.web import DbSession, add_database
 
@@ -57,7 +58,8 @@ class DecisionIn(BaseModel):
 
 def create_app() -> FastAPI:
     app = web.base_app("strata-threedee", __version__, settings.SETTINGS, commit=COMMIT)
-    web.add_error_handlers(app)  # a ValueError answers 400 and a KeyError 404: no try/except in the routes
+    # a ValueError answers 400, a KeyError 404 and a strata-taxonomy that is down 503: no try/except in the routes
+    web.add_error_handlers(app, {Unavailable: 503})
     records = add_database(app, db.PROJECT, default=db.default_url)
 
     # Annotated with its model, so the schema's StrataThreedeeSystemInfo lists these fields and the web types have them.

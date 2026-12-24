@@ -7,8 +7,8 @@ Apps such as Flashtap and Etch need simple 3D objects by name: to turn round on 
 ## What is stored
 
 - **Model**: one GLB file, immutable, named by its SHA-256 (`models.py`, `settings.files()`). Textures and buffers are packed inside it (`gltf.pack`), so one request fetches everything. Files that need a Draco, Meshopt or KTX2 decoder are refused at import, because `ModelViewer` has none.
-- **Concept**: the plain name a thing goes by, the same words Etch uses, with a category. Aliases ("motor car") are other names for it; an alias can mean one variant ("double bed" is bed, double). One text never means two things.
-- **Variant**: a difference within a concept (chopped, small, autumn). A synonym is an alias, never a second concept.
+- **Concept**: the thing a model shows, stored only as its id in strata-taxonomy, which holds its names, variants, category and meaning, the same ones Etch reads (`strata_python.assets.referenced`). A pack's names are sent there on import; what is already said there is left alone.
+- **Variant**: a difference within a concept (chopped, small, autumn), a tag on the model. A synonym is another name, never a second concept.
 - **Pack**: where models came from, with its licence, repository and commit.
 - **Status**: `candidate`, `approved`, `rejected`, `superseded`. Only approved models are given by name. A waiting model is approved or rejected; an approved or rejected one goes back to waiting first; a superseded one can be brought back. Each decision is kept. `preferred` marks the one a person chose for a name; until then it gets the plain model that has been there longest.
 

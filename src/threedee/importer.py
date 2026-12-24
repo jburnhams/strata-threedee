@@ -13,16 +13,17 @@ from importlib import resources
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import delete, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from strata_python.assets.names import clean_name, parse_tags
+from strata_python.clients.taxonomy import ConceptName
 from strata_python.contracts import ApiModel
 from strata_python.files import inside
 from strata_python.http import Http
 
 from threedee import __version__, gltf, settings
-from threedee.library import MODELS
-from threedee.models import TAXONOMY, Alias, Concept, Model, Pack
+from threedee.library import MODELS, VOCABULARY
+from threedee.models import Concept, Model, Pack
 
 LICENCES = frozenset({"CC0-1.0", "CC-BY-4.0"})  # what the library takes: free to change, sell and pass on
 Name = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9 '-]*$", max_length=120)]
@@ -115,7 +116,7 @@ def load(db: Session, slug: str, m: Manifest, read: gltf.Read) -> ImportResult:
         except (ValueError, OSError, RuntimeError) as err:  # RuntimeError: strata-python's HttpError
             out.skipped.append(f"{e.file}: {err}")
             continue
-        concept = _concept(db, e, out)
+        concept, meant = _concept(db, e, out)
         sha = settings.files().put(data, ".glb")
         old = list(db.scalars(select(Model).where(Model.pack_id == pack.id, Model.source_ref == e.file)))
         if any(o.sha256 == sha for o in old):
@@ -133,7 +134,7 @@ def load(db: Session, slug: str, m: Manifest, read: gltf.Read) -> ImportResult:
                 pack_id=pack.id,
                 source_ref=e.file,
                 sha256=sha,
-                tags=parse_tags([e.variant]),
+                tags=parse_tags([e.variant, *meant.split()]),
                 author=e.author or m.author,
                 source=e.source or f"https://github.com/{m.repo}/blob/{m.revision}/{m.folder}/{e.file}{m.ext}",
                 # New bytes of a model somebody turned down deserve a look, not a pass.
@@ -156,22 +157,24 @@ def load(db: Session, slug: str, m: Manifest, read: gltf.Read) -> ImportResult:
     return out
 
 
-def _concept(db: Session, e: Entry, out: ImportResult) -> Concept:
-    """The concept an entry's name means (its own name, or one it is an alias of), with the entry's aliases added.
-    A name strata-taxonomy gave steps aside for a pack's, so an import does the same before and after a taxonomy load."""
-    db.execute(delete(Alias).where(Alias.source == TAXONOMY, Alias.text.in_([clean_name(e.name), *e.aliases])))
-    found = MODELS.named(db, e.name)
-    concept = found[0] if found else None
-    if concept is None:
-        concept = Concept(name=clean_name(e.name), category=e.category)
-        db.add(concept)
-    concept.tags = " ".join(dict.fromkeys([*concept.tags.split(), *e.tags.split()]))
-    db.flush()
-    for text in e.aliases:
-        taken = MODELS.named(db, text)
-        if taken is None:
-            db.add(Alias(concept_id=concept.id, text=text, source="pack", tags=parse_tags([e.variant])))
-            db.flush()
-        elif taken[0].id != concept.id:
-            out.skipped.append(f"{e.file}: {text!r} already means {taken[0].name}.")
-    return concept
+def _concept(db: Session, e: Entry, out: ImportResult) -> tuple[Concept, str]:
+    """The app's row for the thing an entry names, and the tags the name stands for ("pig face": pig, `face`).
+    strata-taxonomy is told of a thing or a name it does not have; what it already says is left alone."""
+    name = clean_name(e.name)
+    hit = VOCABULARY.named(name)
+    thing = hit[0] if hit else VOCABULARY.ensure(name, category=e.category)
+    meant = hit[1] if hit else ""
+    if not thing.category:
+        thing = VOCABULARY.ensure(thing.name, category=e.category)
+    variant = parse_tags([e.variant])
+    wanted = [ConceptName(clean_name(a), variant, "pack") for a in e.aliases]
+    wanted += [ConceptName(t, "", "keyword") for t in e.tags.lower().split()]
+    have = {n.text for n in thing.names} | {thing.name, thing.heading.lower()}
+    for n in wanted:
+        taken = VOCABULARY.named(n.text)
+        if n.source == "pack" and taken and taken[0].id != thing.id:
+            out.skipped.append(f"{e.file}: {n.text!r} already means {taken[0].name}.")
+        elif n.text not in have:
+            VOCABULARY.client.add_concept_name(thing.id, n)
+            VOCABULARY.stale()
+    return MODELS.held(db, thing), meant

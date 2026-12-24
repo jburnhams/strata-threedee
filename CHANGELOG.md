@@ -2,6 +2,14 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-24: the words live in strata-taxonomy
+
+Jonathan: strata-taxonomy owns the words and concepts, so the app keeps none; each model references its entry.
+
+- `concepts` is now `(id, ref)` and the `aliases` table is gone; `threedee taxonomy load` is gone with them. The migrations are one new one: the app had not been deployed.
+- Names, search, categories and variants come from strata-taxonomy (`strata_python.assets.referenced`); an import tells it of things and names it lacks. It must be running; the API answers 503 when it never has.
+- Python 3.13 or later, as strata-python now requires.
+
 ## 2026-12-24
 
 **The library's names are tied to the shared word lists (branch `claude/project-thread-iesqfr`)**
