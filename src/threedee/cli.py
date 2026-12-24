@@ -1,7 +1,9 @@
 """Command line. From strata-python: `doctor`, `set`, `serve` and `openapi`. The app's own: `packs` lists the packs that
-can be imported, `import` brings them in, `search` and `get` find models, `taxonomy load` ties their names to the words the other apps use."""
+can be imported, `import` brings them in, `search` and `get` find models, `taxonomy load` ties their names to the words the other apps use
+and `taxonomy coverage` lists the key concepts still without a model."""
 
 import argparse
+import dataclasses
 import json
 import shutil
 import sys
@@ -11,7 +13,7 @@ from typing import TYPE_CHECKING
 from strata_python import cli as shared
 from strata_python.clients.taxonomy import Rejected, TaxonomyClient, Unavailable
 
-from threedee import __version__, db, importer, library, settings, taxonomy
+from threedee import __version__, coverage, db, importer, library, settings, taxonomy
 
 if TYPE_CHECKING:
     from fastapi import FastAPI
@@ -71,6 +73,24 @@ def cmd_taxonomy_load(_args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_taxonomy_coverage(args: argparse.Namespace) -> int:
+    client = TaxonomyClient(app="threedee")
+    try:
+        words = client.word_list(coverage.LIST)
+    except (Unavailable, Rejected) as e:
+        sys.exit(f"strata-taxonomy at {client.url()} did not answer, so nothing was changed: {e}")
+    with db.session() as s:
+        r = coverage.measure(s, words.items, args.level)
+    if args.json:
+        print(json.dumps({"list": words.name, "version": words.version, **dataclasses.asdict(r)}, indent=1))
+        return 0
+    for level, n in r.levels.items():
+        print(f"level {level}: {n.covered}/{n.total} covered")
+    for group, missing in r.missing.items():
+        print(f"missing {group} ({len(missing)}): {', '.join(missing)}")
+    return 0
+
+
 def cmd_search(args: argparse.Namespace) -> int:
     with db.session() as s:
         found = library.page(s, " ".join(args.words), limit=args.limit)
@@ -107,6 +127,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     tsub = t.add_subparsers(dest="taxonomy_cmd", required=True)
     tl = tsub.add_parser("load", help="take each thing's meaning and other names from strata-taxonomy")
     tl.set_defaults(fn=cmd_taxonomy_load)
+    tc = tsub.add_parser("coverage", help="the key concepts that have no model yet")
+    tc.add_argument("--level", type=int, help="only the words of this level (1 the most basic)")
+    tc.add_argument("--json", action="store_true", help="answer as JSON")
+    tc.set_defaults(fn=cmd_taxonomy_coverage)
     f = sub.add_parser("search", help="find approved models by words")
     f.add_argument("words", nargs="*")
     f.add_argument("--limit", type=int, default=60)

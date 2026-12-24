@@ -14,6 +14,7 @@ Fast and isolated: synthetic data, a migrated SQLite copy per test for the recor
 | `importer.py` | `test_importer.py` | 100% | done | the shipped packs are whole; first import, re-import, replaced and rejected models, skipped files, licences, aliases; fetching over real HTTP |
 | `library.py` | `test_library.py` | 100% | done | names, aliases and variants, search, paging, facets, decisions, stills |
 | `taxonomy.py` | `test_taxonomy.py` | 100% | done | meanings and shared names over real HTTP, a second load, names already taken, a service that stops |
+| `coverage.py` | `test_coverage.py` | 100% | done | covered by meaning, name or alias, approved models only, levels, JSON, a service that does not answer |
 | `models.py`, `migrations/` | `test_database.py` | 100% | done | strata-python's standard tests: migrations up and down, schema matches the models |
 | `system.py` | `test_system.py` | 100% | done | folder sizes (files that vanish mid-walk) |
 | `cli.py`, `db.py` | `test_cli.py` | 100% | done | packs, import from a folder, search, get, doctor, serve delegation, openapi |

@@ -4,6 +4,12 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-24
 
+**A check for key concepts with no model (branch `claude/key-concepts-coverage`)**
+Asked: a "missing key concepts" check against strata-taxonomy's `key-concepts` list.
+
+- **new** `src/threedee/coverage.py`, `cli.py`: `threedee taxonomy coverage [--level N] [--json]` reports covered/total per level and the missing words by group. A word is covered by an approved model of the same meaning, or one `get` answers the word with. Read only.
+- **new** `tests/unit/test_coverage.py`; README, AGENTS.md and the unit test ledger.
+
 **The library's names are tied to the shared word lists (branch `claude/project-thread-iesqfr`)**
 Asked: get the word lists in, so this app, Etch and Flashtap use the same names. The names were typed by hand into each pack; now each thing also has the meaning and the name the other apps know it by.
 
