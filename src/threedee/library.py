@@ -3,22 +3,26 @@ decides about one. Functions take the caller's `Session` and answer `ApiModel`s,
 
 import datetime
 import os
+from collections import Counter
 from typing import Literal, cast
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
-from strata_python.assets.store import AssetLibrary, DecisionOut, Status, as_utc
+from strata_python.assets.referenced import ReferencedLibrary, Vocabulary
+from strata_python.assets.store import NOT_NAMES, DecisionOut, Status, as_utc
+from strata_python.clients.taxonomy import TaxonomyClient
 from strata_python.contracts import ApiModel, Page
 from strata_python.files import write_bytes_atomic
 
 from threedee import gltf, settings, thumbs
-from threedee.models import Alias, Concept, Decision, Model, Pack
+from threedee.models import Concept, Decision, Model, Pack
 
 Action = Literal["approve", "reject", "reopen", "prefer"]
 
 # Finding, searching and deciding, as Etch does it. One version of a pack's file is in use at a time; two packs' chairs
 # are both approved, and a person prefers one.
-MODELS = AssetLibrary(Concept, Alias, Model, Decision, noun="model", slot=(Model.pack_id, Model.source_ref))
+VOCABULARY = Vocabulary(TaxonomyClient(app="threedee"))
+MODELS = ReferencedLibrary(Concept, Model, Decision, VOCABULARY, noun="model", slot=(Model.pack_id, Model.source_ref))
 
 
 class ModelSummary(ApiModel):
@@ -85,14 +89,20 @@ def variant_words(tags: str) -> str:
 
 
 def _summary(m: Model, c: Concept, p: Pack) -> ModelSummary:
+    said = MODELS.of(c)
     return ModelSummary(
         id=m.id,
-        name=c.name,
+        name=said.name,
         variant=variant_words(m.tags),
-        category=c.category,
+        category=said.category,
         status=cast("Status", m.status),
         pack=p.slug,
     )
+
+
+def _rows_in(db: Session, category: str) -> list[int]:
+    """The app's concept rows whose thing is in a category, which only strata-taxonomy knows."""
+    return [c.id for c in db.scalars(select(Concept)) if MODELS.of(c).category == category]
 
 
 def page(
@@ -108,7 +118,7 @@ def page(
     s = select(Model, Concept, Pack).join(Concept, Concept.id == Model.concept_id).join(Pack, Pack.id == Model.pack_id)
     s = s.where(Model.status == status)
     if category:
-        s = s.where(Concept.category == category)
+        s = s.where(Concept.id.in_(_rows_in(db, category)))
     if pack:
         s = s.where(Pack.slug == pack)
     return MODELS.page(db, MODELS.matching(s, q), make=lambda row: _summary(*row), after=after, limit=limit)
@@ -125,11 +135,12 @@ def detail(db: Session, model_id: int) -> ModelDetail:
     m = _get(db, model_id)
     c, p = db.get_one(Concept, m.concept_id), db.get_one(Pack, m.pack_id)
     given = MODELS.best(db, c, m.tags)
+    said = MODELS.of(c)
     return ModelDetail(
         **_summary(m, c, p).model_dump(),
-        aliases=list(db.scalars(select(Alias.text).where(Alias.concept_id == c.id).order_by(Alias.text))),
-        meaning=c.meaning,
-        tags=c.tags.split(),
+        aliases=sorted(n.text for n in said.names if n.source not in NOT_NAMES),
+        meaning=said.meaning,
+        tags=sorted(n.text for n in said.names if n.source == "keyword"),
         preferred=m.preferred,
         answers=given is not None and given.id == m.id,
         sha256=m.sha256,
@@ -151,11 +162,18 @@ def detail(db: Session, model_id: int) -> ModelDetail:
 def facets(db: Session) -> Facets:
     approved = Model.status == "approved"
     per_pack = select(Pack, func.count(Model.id)).outerjoin(Model, (Model.pack_id == Pack.id) & approved)
-    categories = {c.name: c.count for c in MODELS.counts(db, Concept.category, approved)}
+    per_row = select(Concept, func.count(Model.id)).join(Model, Model.concept_id == Concept.id).where(approved)
+    models, things, categories = 0, set[int](), Counter[str]()
+    for row, n in db.execute(per_row.group_by(Concept.id)):
+        said = MODELS.of(row)
+        models += n
+        things.add(said.id)
+        if said.category:
+            categories[said.category] += n
     return Facets(
-        models=sum(categories.values()),
-        concepts=db.scalar(select(func.count(Model.concept_id.distinct())).where(approved)) or 0,
-        categories=categories,
+        models=models,
+        concepts=len(things),
+        categories=dict(sorted(categories.items())),
         packs=[
             PackOut(slug=p.slug, title=p.title, author=p.author, licence=p.licence, home=p.home, models=n)
             for p, n in db.execute(per_pack.group_by(Pack.id).order_by(Pack.title))

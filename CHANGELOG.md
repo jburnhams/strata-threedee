@@ -13,6 +13,14 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `made/README.md`: what is still left out. This reverses the earlier choice to leave out some body parts, uncle, aunt
   and ceiling.
 
+## 2026-12-24: the words live in strata-taxonomy
+
+Jonathan: strata-taxonomy owns the words and concepts, so the app keeps none; each model references its entry.
+
+- `concepts` is now `(id, ref)` and the `aliases` table is gone; `threedee taxonomy load` is gone with them. The migrations are one new one: the app had not been deployed.
+- Names, search, categories and variants come from strata-taxonomy (`strata_python.assets.referenced`); an import tells it of things and names it lacks. It must be running; the API answers 503 when it never has.
+- Python 3.13 or later, as strata-python now requires.
+
 ## 2026-12-24
 
 **Our own models, built by script** — asked: parity with Etch, "for every etch concept with a picture, see if we have a 3d model or if not create one"; then the key-concepts list first.

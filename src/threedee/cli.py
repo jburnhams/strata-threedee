@@ -1,6 +1,6 @@
 """Command line. From strata-python: `doctor`, `set`, `serve` and `openapi`. The app's own: `packs` lists the packs that
-can be imported, `import` brings them in, `search` and `get` find models, `taxonomy load` ties their names to the words the other apps use, `taxonomy missing` lists what
-there is no model of."""
+can be imported, `import` brings them in, `search` and `get` find models, `taxonomy missing` lists what there is no model of.
+The words are strata-taxonomy's (`STRATA_TAXONOMY_URL`), so these need it running."""
 
 import argparse
 import json
@@ -58,21 +58,6 @@ def cmd_import(args: argparse.Namespace) -> int:
     return 1 if skipped else 0
 
 
-def cmd_taxonomy_load(_args: argparse.Namespace) -> int:
-    client = TaxonomyClient(app="threedee")
-    with db.session() as s:
-        try:
-            r = taxonomy.load(s, client)
-        except (Unavailable, Rejected) as e:
-            sys.exit(f"strata-taxonomy at {client.url()} did not answer, so nothing was changed: {e}")
-    print(f"{r.concepts} things: {r.meanings} have a meaning, {r.names} other names")
-    for line in r.unknown:
-        print(f"  no meaning for {line!r}", file=sys.stderr)
-    for line in r.taken:
-        print(f"  {line}", file=sys.stderr)
-    return 0
-
-
 def cmd_taxonomy_missing(args: argparse.Namespace) -> int:
     client = TaxonomyClient(app="threedee")
     try:
@@ -124,8 +109,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     i.set_defaults(fn=cmd_import)
     t = sub.add_parser("taxonomy", help="the names and meanings the strata apps share")
     tsub = t.add_subparsers(dest="taxonomy_cmd", required=True)
-    tl = tsub.add_parser("load", help="take each thing's meaning and other names from strata-taxonomy")
-    tl.set_defaults(fn=cmd_taxonomy_load)
     tm = tsub.add_parser("missing", help="what strata-taxonomy says a library should show, and no approved model does")
     tm.add_argument("--group", action="append", default=[], help="only this group, such as food or home (repeatable)")
     tm.set_defaults(fn=cmd_taxonomy_missing)
@@ -142,4 +125,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     shared.add_serve(sub, run_server, default_port=8379)
     shared.add_openapi(sub, create_app)
     a = p.parse_args(argv)
-    return a.fn(a)
+    try:
+        return a.fn(a)
+    except (Unavailable, Rejected) as e:
+        sys.exit(f"strata-taxonomy did not answer: {e}")
