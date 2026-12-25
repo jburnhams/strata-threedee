@@ -32,5 +32,5 @@ uv run threedee import made --folder build/
   something, not a thing.
 - A body part that reads as something else on its own (knee, chin, wrist) is shown where it is, with a red ring round it
   (`km_people.py`). Uncle and aunt are an adult with a child, which nothing but the name tells from a parent.
-- Some words are already covered by a model under another name (apple by `red apple`, money by `money bag`); they need
+- Some words are already covered by a model under another name (apple by `red apple`); they need
   the name on the concept, which is strata-taxonomy's, not a second model.

@@ -40,6 +40,8 @@ def head(c, skin=SKIN, hair=HAIR, eyes="dot", mouth="smile", brows=None, pitch=0
         ball(r * 1.05, (0, r * 0.17, r * 0.14), hair, scale=(1, 0.94, 0.95), sides=18)
         if style == "long":
             ball(r * 0.85, (0, r * 0.5, -r * 0.45), hair, scale=(1.15, 0.6, 1.15))
+        if style == "bun":
+            ball(r * 0.45, (0, r * 0.45, r * 0.98), hair)
         if style == "bunches":
             for s in (-1, 1):
                 ball(r * 0.42, (s * r * 1.08, r * 0.15, 0), hair)

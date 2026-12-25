@@ -231,8 +231,9 @@ def ring(at, r, axis="y"):
     torus(r, r * 0.13, at, "#e53935", axis=axis, sides=28)
 
 
-def shown(at, r, hands=None, shorts=False, close=False):
-    """A child with a ring round one place (fractions of the height 1.2)."""
+def shown(at, r, hands=None, shorts=False):
+    """A child 1.2 m tall with a ring round one place: `at(p)` gives its centre in metres, `hands` are fractions of
+    the height."""
     p = Person(1.2, BLUE, SKIN if shorts else NAVY, child=True, hands=hands or [(-0.24, 0.42), (0.24, 0.42)])
     p.hair(BROWN)
     if shorts:

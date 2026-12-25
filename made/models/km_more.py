@@ -166,10 +166,10 @@ def plane():
     extrude([(0.34, 0), (0.54, 0), (0.6, 0.24), (0.5, 0.24)], 0.025, RED, (0, 0, 0.37))
 
 
-def wheels(xs, r, width, z=None):
+def wheels(xs, r, width):
     for x in xs:
         for s in (-1, 1):
-            cyl(r, 0.07, (x, s * width, r if z is None else z), DARK, axis="y", sides=20)
+            cyl(r, 0.07, (x, s * width, r), DARK, axis="y", sides=20)
             cyl(r * 0.45, 0.08, (x, s * width, r), STEEL, axis="y")
 
 
