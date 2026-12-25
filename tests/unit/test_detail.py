@@ -51,6 +51,12 @@ def test_a_lighter_copy_keeps_the_shape_the_joints_and_the_movement(scaled: bool
     assert detail.lighten(data, "low") == low  # the same model gives the same bytes
 
 
+def test_a_level_that_collapses_a_shape_keeps_the_finer_levels_copy(monkeypatch: pytest.MonkeyPatch):
+    data = a_toy()
+    monkeypatch.setitem(detail.LEVELS, "low", (10.0, 100.0))  # so coarse that nothing is left of a shape
+    assert triangles(detail.lighten(data, "low")) <= triangles(detail.lighten(data, "medium")) < triangles(data)
+
+
 def test_a_shape_that_is_not_a_solid_is_kept():
     doc, binary = gltf.split_glb(a_toy())
     for mesh in doc["meshes"]:

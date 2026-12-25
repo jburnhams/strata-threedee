@@ -18,7 +18,7 @@ from strata_python.model3d import gltf
 
 Level = Literal["full", "medium", "low"]
 Lighter = Literal["medium", "low"]
-VERSION = 1  # in the cached file's name: raise it when the simplifying changes
+VERSION = 2  # in the cached file's name: raise it when the simplifying changes
 
 # For each level: how far a surface may move, as a share of the model's longest side, and as a multiple of the shape's
 # own thickness (twice volume over area), so that thin things (a bicycle's spokes) are not simplified out of sight.
@@ -55,8 +55,10 @@ def _read(doc: dict[str, Any], binary: bytes, index: int) -> NDArray[Any]:
     return np.frombuffer(rows.tobytes(), kind).reshape(a["count"], width)
 
 
-def _simplify(points: Points, faces: Faces, share: float, thin: float) -> tuple[Points, Faces] | None:
-    """The lighter shape, or None to keep it as it is. `share` is already in the shape's own units."""
+def _simplify(points: Points, faces: Faces, steps: list[tuple[float, float]]) -> tuple[Points, Faces] | None:
+    """The lightest shape any of `steps` (share, thin) gives, or None to keep it as it is. `share` is already in the
+    shape's own units. A level is given every step up to its own: a coarser simplify can collapse a shape to nothing
+    or leave more triangles than a finer one, and a lower level must never have more than the one above."""
     # The file splits corners along sharp edges so they can be lit; welded, the shape is a solid again.
     unique, where = np.unique(np.round(points, 5), axis=0, return_inverse=True)
     welded = where.reshape(-1)[faces].astype(np.uint32)
@@ -72,11 +74,13 @@ def _simplify(points: Points, faces: Faces, share: float, thin: float) -> tuple[
         return None
     if solid.status() != manifold3d.Error.NoError:
         return None
-    out = solid.simplify(min(share, thin * 2 * volume / area)).to_mesh()
-    light = np.asarray(out.tri_verts, np.uint32)
-    if not len(light) or len(light) >= len(faces):
-        return None
-    return np.asarray(out.vert_properties, np.float32)[:, :3], light
+    best: tuple[Points, Faces] | None = None
+    for share, thin in steps:
+        out = solid.simplify(min(share, thin * 2 * volume / area)).to_mesh()
+        light = np.asarray(out.tri_verts, np.uint32)
+        if len(light) and len(light) < len(faces if best is None else best[1]):
+            best = np.asarray(out.vert_properties, np.float32)[:, :3], light
+    return best
 
 
 def _creased(points: Points, faces: Faces) -> tuple[Points, Points, Faces]:
@@ -131,7 +135,7 @@ def lighten(data: bytes, level: Lighter) -> bytes:
     doc, binary = model.doc, model.binary
     if not plain(doc):
         raise ValueError("This model has textures or a skeleton, so it has only its full detail.")
-    share, thin = LEVELS[level]
+    upto = list(LEVELS)[: list(LEVELS).index(level) + 1]
     longest = max(model.size)
     scales = _scales(doc)
 
@@ -153,7 +157,8 @@ def lighten(data: bytes, level: Lighter) -> bytes:
         for p in mesh["primitives"]:
             points = _read(doc, binary, p["attributes"]["POSITION"]).astype(np.float32)
             faces = _read(doc, binary, p["indices"]).reshape(-1, 3).astype(np.uint32)
-            lighter = _simplify(points, faces, share * longest / scale, thin)
+            steps = [(share * longest / scale, thin) for share, thin in (LEVELS[name] for name in upto)]
+            lighter = _simplify(points, faces, steps)
             normals: Points | None = None
             if lighter:
                 points, normals, faces = _creased(*lighter)

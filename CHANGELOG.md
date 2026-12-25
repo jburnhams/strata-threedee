@@ -4,6 +4,11 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-25
 
+**A lower level of detail never has more triangles.** On the jointed door, low had 5,066 triangles and medium 1,854.
+
+- `src/threedee/detail.py`: the coarser simplify could collapse a small shape to nothing, so it was kept in full; low now takes the lightest of its own and medium's result. `VERSION` 2, so cached copies are made again.
+- `tests/unit/test_detail.py`; `tests/integration/test_movers.py` checks every shape of all ten movers.
+
 **Levels of detail, and candidates side by side.** Asked: export the USDCraft assets at different levels of complexity, with the choice in the UI, and show and compare several candidates for one concept.
 
 - **new** `src/threedee/detail.py`: medium and low copies of a plain model (no textures, skins or vertex colours), made with `manifold3d` when first asked for and kept beside the stills. Parts, joints, physics and movements are unchanged. Over the 50 USDCraft assets: 1,070,000 triangles in full, 201,000 medium, 135,000 low. A shape that is not a closed solid (the bathtub, most of the crutch) is kept as it is.
