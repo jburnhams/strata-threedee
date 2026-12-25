@@ -9,6 +9,7 @@ from strata_python.clients.taxonomy_memory import MemoryTaxonomy
 from strata_python.model3d import gltf
 
 from threedee import importer, library, settings
+from threedee.library import MODELS
 
 
 def names(db: Session, *args, **kw) -> list[int]:
@@ -159,3 +160,18 @@ def test_a_name_nothing_is_called_is_matched_by_meaning(library_db: Session, tax
     taxonomy.nearby = []
     with pytest.raises(Unavailable):
         library.match(library_db, "orange root")
+
+
+def test_match_passes_over_a_thing_with_no_model_and_stops_at_the_limit(library_db: Session, taxonomy: MemoryTaxonomy):
+    carrot = library.detail(library_db, library.find(library_db, "carrot").id)
+    apple = taxonomy.ensure_concept("apple").concept
+    bare = MODELS.held(library_db, apple)  # a row with no model
+    others = [m for m in library.page(library_db, limit=100).items if m.name != "carrot"]
+    other = library.detail(library_db, others[0].id)
+    taxonomy.nearby = [
+        Near(bare.ref, "apple", 0.1, True),
+        Near(carrot.concept_id, "carrot", 0.2, True),
+        Near(other.concept_id, other.name, 0.3, True),
+    ]
+    assert [m.name for m in library.match(library_db, "root", limit=1)] == ["carrot"]
+    assert [m.name for m in library.match(library_db, "root", limit=5)] == ["carrot", other.name]
