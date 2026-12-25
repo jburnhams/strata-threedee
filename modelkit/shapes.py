@@ -17,12 +17,12 @@ def hull(points: Any) -> Mesh:
     return trimesh.Trimesh(np.asarray(solid.vert_properties)[:, :3], np.asarray(solid.tri_verts))
 
 
-def box(size: Vec, bevel: float = 0.0) -> Mesh:
+def box(size: Vec, bevel: float = 0.0, subdivisions: int = 2) -> Mesh:
     """A box of full extents `size`; `bevel` rounds its edges by that radius."""
     if bevel <= 0:
         return trimesh.creation.box(extents=size)
     r = min(bevel, min(size) / 2 * 0.99)
-    corner = trimesh.creation.icosphere(subdivisions=2, radius=r).vertices
+    corner = trimesh.creation.icosphere(subdivisions=subdivisions, radius=r).vertices
     half = np.array(size) / 2 - r
     signs = np.array([(x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)])
     return hull(np.concatenate([corner + s * half for s in signs]))
@@ -33,20 +33,22 @@ def cylinder(radius: float, length: float, sections: int = 32) -> Mesh:
     return trimesh.creation.cylinder(radius=radius, height=length, sections=sections)
 
 
-def sphere(radius: float) -> Mesh:
-    return trimesh.creation.icosphere(subdivisions=3, radius=radius)
+def sphere(radius: float, subdivisions: int = 3) -> Mesh:
+    return trimesh.creation.icosphere(subdivisions=subdivisions, radius=radius)
 
 
-def capsule(radius: float, length: float) -> Mesh:
+def capsule(radius: float, length: float, sections: int = 24) -> Mesh:
     """A rod along Z with round ends; `length` is between the centres of the ends."""
-    m = trimesh.creation.capsule(radius=radius, height=length, count=[24, 24])
+    m = trimesh.creation.capsule(radius=radius, height=length, count=[sections, sections])
     m.apply_translation(-m.bounds.mean(axis=0))
     return m
 
 
-def torus(major: float, minor: float) -> Mesh:
+def torus(major: float, minor: float, major_sections: int = 48, minor_sections: int = 16) -> Mesh:
     """A ring in the XY plane."""
-    return trimesh.creation.torus(major_radius=major, minor_radius=minor, major_sections=48, minor_sections=16)
+    return trimesh.creation.torus(
+        major_radius=major, minor_radius=minor, major_sections=major_sections, minor_sections=minor_sections
+    )
 
 
 def lathe(profile: list[tuple[float, float]], sections: int = 48) -> Mesh:

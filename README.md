@@ -4,6 +4,10 @@ The strata apps' library of 3D models. It holds openly licensed models under pla
 
 Today it has 1,390 low-detail models, all CC0 (most built by its own scripts, [made/](made/README.md)): food, kitchen, furniture, street, vehicles, animals and plants. Another 50 are chosen assets of NVIDIA's [USDCraft-10K](https://huggingface.co/datasets/nvidia/USDCraft-10K) (Apache 2.0), many with joints, which wait for a person to approve them. A new model can also be written as a program and checked by [modelkit/](modelkit/README.md). Models made by agents and whole scenes come next: [docs/implementation-plan.md](docs/implementation-plan.md).
 
+## Levels of detail and comparing
+
+A model with no textures or skeleton (ours from the kit, and the USDCraft ones) can be had lighter: `?detail=medium` or `low` on its file, still or export, or the Detail switch on its page. The Compare page shows every model of one thing side by side.
+
 ## Export (Quake 2, OBJ)
 
 A model's page has download buttons, and the command line does the same with more choices:
@@ -19,7 +23,7 @@ The model's clips fill the game's frames (`--clip run=Gallop` picks one); a mode
 
 ## Sounds
 
-A thing's sounds are WAV files a person has listened to, one action each (`idle`, `walk`, `run`, `attack`, `pain`, `death`, `jump`, `crouch`). The model page plays them with the matching movement (`--at` seconds into it), and a Quake 2 export carries them: a player's under the names the game asks for (death, pain and jump), any other model's under `sound/<name>/`, which only a mod plays.
+A thing's sounds are WAV files a person has listened to, one action each (`idle`, `walk`, `run`, `attack`, `pain`, `death`, `jump`, `crouch`). The model page plays them with the matching movement (`--at` seconds into it), and a Quake 2 export carries them (the game starts one sound with the movement, so sounds at different times are mixed into it): a player's under the names the game asks for (death, pain and jump), any other model's under `sound/<name>/`, which only a mod plays.
 
 ```bash
 ./threedee sound add cow death moo.wav --source "stable-audio-3-small-sfx: a dying cow" --licence "Stability AI Community"

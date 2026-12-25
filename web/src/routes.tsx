@@ -6,6 +6,8 @@
 // (src/threedee/server/app.py), so a reload or a shared link opens that screen, and anything a person
 // would link to (search, filters) lives in the URL's search.
 import type { RouteObject } from 'react-router'
+import { CompareScreen } from './screens/CompareScreen'
+import { ContestedScreen } from './screens/ContestedScreen'
 import { Layout } from './screens/Layout'
 import { LibraryScreen } from './screens/LibraryScreen'
 import { ModelScreen } from './screens/ModelScreen'
@@ -19,6 +21,8 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <LibraryScreen /> },
       { path: 'models/:id', element: <ModelScreen /> },
+      { path: 'compare', element: <ContestedScreen /> },
+      { path: 'compare/:id', element: <CompareScreen /> },
       { path: 'system', element: <SystemScreen /> },
       { path: 'settings', element: <SettingsScreen /> },
       { path: '*', element: <NotFoundScreen /> },

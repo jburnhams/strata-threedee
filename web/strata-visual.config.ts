@@ -37,6 +37,8 @@ export default defineVisualConfig({
           },
         },
       },
+      { name: 'contested', path: '/compare' },
+      { name: 'compare', path: '/compare/1' },
       { name: 'system', path: '/system' },
       { name: 'settings', path: '/settings' },
     ],

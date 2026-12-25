@@ -29,6 +29,8 @@ import {
   exportUrl,
   glbUrl,
   keys,
+  type Level,
+  levels,
   type Look,
   soundUrl,
   looks,
@@ -89,6 +91,15 @@ function ModelSkeleton() {
 
 function ModelView({ m }: { m: ModelDetail }) {
   const [look] = useSearchParam<Look>('look', { default: 'standard', parse: raw => looks.some(l => l.value === raw) })
+  const [asked] = useSearchParam<Level>('detail', { default: 'full', parse: raw => levels.some(l => l.value === raw) })
+  // A link may ask for a level this model does not have: it is shown as it was made.
+  const chosen = m.levels.find(l => l.level === asked)
+  const level = chosen?.level ?? 'full'
+  const candidates = useLoad({
+    queryKey: keys.candidates(m.id),
+    queryFn: () => api.get('/api/models/{model_id}/candidates', { path: { model_id: m.id } }),
+  })
+  const others = candidates.status === 'ready' ? candidates.data.filter(c => c.id !== m.id).length : 0
   const [view] = useSearchParam<'look' | 'ride'>('view', { default: 'look', parse: raw => views.some(v => v.value === raw) })
   const riding = m.vehicle !== '' && view === 'ride'
   // DataView puts one element between the shell's grid and these, so the gap between them is set again here.
@@ -110,17 +121,18 @@ function ModelView({ m }: { m: ModelDetail }) {
             ) : (
               <>
                 <ToggleGroup label="Look" param="look" options={looks} className="justify-self-start" />
+                {m.levels.length > 0 && <ToggleGroup label="Detail" param="detail" options={levels} className="justify-self-start" />}
                 {/* A realistic picture takes a while to draw the first time, so the standard one stands in for it. */}
                 <ModelViewer
-                  src={glbUrl(m.id)}
+                  src={glbUrl(m.id, level)}
                   // A sound with no movement to go with is only listed: the viewer never plays it by itself.
                   sounds={m.sounds.filter(s => s.clip).map(s => ({ clip: s.clip, at: s.at, src: soundUrl(s.id) }))}
-                  still={stillUrl(m.id, look === 'realistic' ? 'standard' : look)}
+                  still={stillUrl(m.id, look === 'realistic' ? 'standard' : look, level)}
                   look={look}
                   label={fullName(m)}
                 />
                 <ButtonLink
-                  href={stillUrl(m.id, look)}
+                  href={stillUrl(m.id, look, level)}
                   download={`${fullName(m)}, ${look}.png`}
                   variant="outline"
                   className="justify-self-start"
@@ -138,14 +150,16 @@ function ModelView({ m }: { m: ModelDetail }) {
               Use it in an app
             </h2>
             <p className="type-body-sm text-muted-foreground">Ask this server for it by name, or by any other name it goes by.</p>
-            <code className="overflow-x-auto rounded-control bg-muted p-3 type-body-sm">GET {namedPath(m)}</code>
+            <code className="overflow-x-auto rounded-control bg-muted p-3 type-body-sm">GET {namedPath(m, level)}</code>
             <div className="flex flex-wrap gap-3">
-              <ButtonLink href={glbUrl(m.id)} download={`${fullName(m)}.glb`} variant="outline">
+              <ButtonLink href={glbUrl(m.id, level)} download={`${fullName(m)}.glb`} variant="outline">
                 Download the GLB
               </ButtonLink>
-              <ButtonLink to={`/?q=${encodeURIComponent(m.name)}`} variant="outline">
-                Other models of {m.name}
-              </ButtonLink>
+              {others > 0 && (
+                <ButtonLink to={`/compare/${m.id}`} variant="outline">
+                  Compare with {format.count(others, 'other')}
+                </ButtonLink>
+              )}
             </div>
           </section>
           <section aria-labelledby="export" className="grid gap-3">
@@ -156,13 +170,13 @@ function ModelView({ m }: { m: ModelDetail }) {
               A zip to unpack over a Quake 2 game or mod folder, or the still shape for another 3D tool.
             </p>
             <div className="flex flex-wrap gap-3">
-              <ButtonLink href={exportUrl(m.id, 'player')} download={`${m.name}-player.zip`} variant="outline">
+              <ButtonLink href={exportUrl(m.id, 'player', level)} download={`${m.name}-player.zip`} variant="outline">
                 Quake 2 player
               </ButtonLink>
-              <ButtonLink href={exportUrl(m.id, 'monster')} download={`${m.name}-monster.zip`} variant="outline">
+              <ButtonLink href={exportUrl(m.id, 'monster', level)} download={`${m.name}-monster.zip`} variant="outline">
                 Quake 2 monster
               </ButtonLink>
-              <ButtonLink href={exportUrl(m.id, 'obj')} download={`${m.name}-obj.zip`} variant="outline">
+              <ButtonLink href={exportUrl(m.id, 'obj', level)} download={`${m.name}-obj.zip`} variant="outline">
                 OBJ
               </ButtonLink>
             </div>
@@ -175,8 +189,8 @@ function ModelView({ m }: { m: ModelDetail }) {
               { term: 'Category', value: m.category },
               { term: 'Goes with', value: m.tags.join(', ') || null },
               { term: 'Width, height, depth', value: sizeWords(m) },
-              { term: 'Triangles', value: format.integer(m.triangles) },
-              { term: 'File', value: format.bytes(m.size_bytes) },
+              { term: 'Triangles', value: format.integer(chosen?.triangles ?? m.triangles) },
+              { term: 'File', value: format.bytes(chosen?.size_bytes ?? m.size_bytes) },
               { term: 'Made by', value: m.author },
               { term: 'Licence', value: m.licence },
               { term: 'Pack', value: m.pack_title },

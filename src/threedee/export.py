@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from strata_python.model3d import pcx
 from strata_python.model3d.export import FORMATS, Export, Options, export
 
-from threedee import library, settings, sounds
+from threedee import detail, library, settings, sounds
 
 
 def slug(words: str) -> str:
@@ -30,7 +30,7 @@ def palette(path: str = "") -> bytes | None:
     return pcx.palette_from(data)
 
 
-def of_model(db: Session, model_id: int, format: str, options: Options) -> Export:
+def of_model(db: Session, model_id: int, format: str, options: Options, level: detail.Level = "full") -> Export:
     """Model `model_id` as `format`. An empty name is the model's own; the palette is the setting's unless given."""
     m = library.detail(db, model_id)  # a KeyError (404) for no such model
     if not options.name:
@@ -40,5 +40,5 @@ def of_model(db: Session, model_id: int, format: str, options: Options) -> Expor
         options = replace(options, palette=palette())
     if chosen is not None and "sounds" in chosen.options:
         options = replace(options, sounds=sounds.takes(db, model_id))
-    with open(library.glb_path(m.sha256), "rb") as f:
+    with open(library.glb_path(m.sha256, level), "rb") as f:
         return export(f.read(), format, options)

@@ -24,5 +24,5 @@ def files() -> BlobStore:
 
 
 def stills() -> str:
-    """The folder of drawn thumbnails: a cache, remade from the models whenever a file is missing."""
+    """The folder of drawn thumbnails and lighter copies: a cache, remade from the models whenever a file is missing."""
     return os.path.join(SETTINGS.home(), "stills")

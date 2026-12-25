@@ -2,10 +2,13 @@
 movements when the model is shown or exported. The actions are the ones a game animates
 (`strata_python.model3d.animation.ACTIONS`), which also pick the clip."""
 
+import io
 import os
+import wave
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from strata_python.contracts import ApiModel
@@ -84,11 +87,37 @@ def of_model(db: Session, model_id: int, clips: list[str]) -> list[SoundOut]:
 
 
 def takes(db: Session, model_id: int) -> dict[str, list[bytes]]:
-    """Each action's sounds as bytes, for an export. A sound whose file is missing is an error, not a silent gap."""
-    out: dict[str, list[bytes]] = {}
+    """Each action's sounds as WAVs for an export. A sound whose file is missing is an error, not a silent gap.
+
+    A game starts one sound when the movement starts, so the moments of a movement are mixed into each take, each after
+    its time, the way `ModelViewer` plays them: sounds with the same time are alternatives, taken in turn."""
+    moments: dict[str, dict[float, list[bytes]]] = {}
     for s in _rows(db, _model(db, model_id).concept_id):
-        out.setdefault(s.action, []).append(Path(path(db, s.id)).read_bytes())
-    return out
+        moments.setdefault(s.action, {}).setdefault(s.at, []).append(Path(path(db, s.id)).read_bytes())
+    return {
+        action: [
+            _mix([(at, takes[i % len(takes)]) for at, takes in sorted(by_time.items())])
+            for i in range(max(map(len, by_time.values())))
+        ]
+        for action, by_time in moments.items()
+    }
+
+
+def _mix(parts: list[tuple[float, bytes]]) -> bytes:
+    """One WAV of each sound starting at its time. A lone sound at the start is its own bytes."""
+    if len(parts) == 1 and parts[0][0] == 0:
+        return parts[0][1]
+    placed = [(round(at * sound.RATE), sound.resample(*sound.read(data))) for at, data in parts]
+    mixed = np.zeros(max(start + len(samples) for start, samples in placed))
+    for start, samples in placed:
+        mixed[start : start + len(samples)] += samples
+    out = io.BytesIO()
+    with wave.open(out, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(sound.RATE)
+        w.writeframes(np.clip(np.round(mixed * 32767), -32768, 32767).astype("<i2").tobytes())
+    return out.getvalue()
 
 
 def clip_names(glb: str) -> list[str]:

@@ -4,6 +4,7 @@ import zipfile
 
 import pytest
 from shapes import a_pack, reader
+from strata_python.model3d import sound
 from strata_python.model3d.export import Options
 
 from threedee import cli, export, importer, library, sounds
@@ -88,3 +89,12 @@ def test_the_commands_add_list_and_remove(db_env, taxonomy, tmp_path, capsys):
     for bad in (["sound", "remove", "9"], ["sound", "list", "nothing"], [*add[:3], "moo", *add[4:]]):
         with pytest.raises(SystemExit):
             cli.main(bad)
+
+
+def test_the_export_keeps_each_sounds_time(db_session, car: int):
+    sounds.add(db_session, car, "death", a_wav(), "test", "CC0-1.0")
+    sounds.add(db_session, car, "death", a_wav(50), "test", "CC0-1.0")  # the other take at the start
+    sounds.add(db_session, car, "death", a_wav(), "test", "CC0-1.0", at=1)
+    takes = sounds.takes(db_session, car)["death"]
+    lengths = [len(sound.read(take)[0]) for take in takes]
+    assert lengths == [22150, 22150]  # one second, then the thud, in both takes
