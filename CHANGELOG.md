@@ -8,6 +8,7 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 - `modelkit/__init__.py`, `modelkit/shapes.py`: **CadQuery and `from_cadquery` are gone**; new `hull(points)` (manifold3d) in their place, and a stand-in `bz2` where there is none, so networkx imports.
 - `modelkit/testing.py`: whether a mesh is convex (and so checked as a solid) is worked out without scipy; the checks are otherwise unchanged.
+- **new** `wheels/` and `.github/workflows/wheels.yml`: recipes that build manifold3d, python-fcl and Pillow for eryx, a check that builds the kit's examples inside it, and a release to keep the wheels.
 - `pyproject.toml`, `uv.lock`: `cadquery` and `scipy` out of the `kit` group. `modelkit/README.md`, `tests/unit/test_modelkit.py`.
 
 **A vehicle can be ridden on its page.** Asked: make the bicycle work fully, and play it in the browser.
