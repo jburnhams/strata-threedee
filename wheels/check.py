@@ -29,7 +29,7 @@ def main(site: str) -> int:
             limits = eryx.ResourceLimits(execution_timeout_ms=600_000, max_memory_bytes=2 << 30)
             sandbox = factory.create_sandbox(volumes=[(work, "/work", False)], resource_limits=limits)
             result = sandbox.execute(BUILD)
-            said = result.stdout.strip()
+            said = result.stdout.decode().strip() if isinstance(result.stdout, bytes) else result.stdout.strip()
             print(example.name, f"{result.duration_ms / 1000:.0f}s", said[:1500])
             failed += not (said.startswith("True") and (Path(work) / "out/model.glb").is_file())
     return 1 if failed else 0
