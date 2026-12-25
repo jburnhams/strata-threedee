@@ -4,6 +4,13 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-25
 
+**A vehicle can be ridden on its page.** Asked: make the bicycle work fully, and play it in the browser.
+
+- `src/threedee/library.py`: `ModelDetail.vehicle`, the kind of vehicle the model's own file declares; `web/openapi.json`, `web/src/api.generated.ts`.
+- `web/src/screens/ModelScreen.tsx`: for such a model, Look and Ride; Ride is strata-react's `ScenePlayer` with live physics, fetched only when asked for.
+- `web/package.json`, `web/package-lock.json`: the strata-react release with the player, and `@babylonjs/core`, `@babylonjs/loaders`, `@babylonjs/havok` (approved by Jonathan).
+- `tests/unit/test_library.py`, `web/tests/integration/ModelScreen.test.tsx`, `web/src/mocks/fixtures.ts`.
+
 **A model's movements play on its page.** Asked: motion for the models. `web/package.json` and `web/package-lock.json` take strata-react 3.8.0, whose `ModelViewer` lists a file's animation clips; no app code changes.
 
 **A model kit of our own, and 50 USDCraft-10K assets for review** — Jonathan: take USDCraft's approach, libraries and assets, not its SDK, and have our own agent write models.

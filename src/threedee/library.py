@@ -4,6 +4,7 @@ decides about one. Functions take the caller's `Session` and answer `ApiModel`s,
 import datetime
 import os
 from collections import Counter
+from pathlib import Path
 from typing import Literal, cast
 
 from sqlalchemy import func, select
@@ -52,6 +53,7 @@ class ModelDetail(ModelSummary):
     height: float
     depth: float
     real_size: bool
+    vehicle: str  # what its file says can be ridden ("bicycle"); empty for a model nobody rides
     author: str
     source: str
     pack_title: str
@@ -132,6 +134,16 @@ def _get(db: Session, model_id: int) -> Model:
     return row
 
 
+def _vehicle(sha256: str) -> str:
+    """The kind of vehicle the file declares (`scenes[].extras.strata.vehicle`, as modelkit writes it). Read from the
+    file rather than stored: an id's bytes never change, and only the model page asks."""
+    try:
+        doc = gltf.split_glb(Path(glb_path(sha256)).read_bytes())[0]
+        return str(doc["scenes"][0]["extras"]["strata"]["vehicle"]["kind"])
+    except (OSError, gltf.ModelError, LookupError, TypeError):
+        return ""  # no file, no scene or no record: nothing to ride, and the file's own page still opens
+
+
 def detail(db: Session, model_id: int) -> ModelDetail:
     m = _get(db, model_id)
     c, p = db.get_one(Concept, m.concept_id), db.get_one(Pack, m.pack_id)
@@ -151,6 +163,7 @@ def detail(db: Session, model_id: int) -> ModelDetail:
         height=m.height,
         depth=m.depth,
         real_size=m.real_size,
+        vehicle=_vehicle(m.sha256),
         author=m.author,
         source=m.source,
         pack_title=p.title,

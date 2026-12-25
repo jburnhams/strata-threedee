@@ -1,8 +1,10 @@
 import os
+from pathlib import Path
 
 import pytest
 from shapes import ENTRIES, a_pack, reader
 from sqlalchemy.orm import Session
+from strata_python.model3d import gltf
 
 from threedee import importer, library, settings
 
@@ -64,6 +66,17 @@ def test_a_person_chooses_which_model_a_name_gets(library_db: Session):
     turn_down(library_db, 1)
     with pytest.raises(ValueError, match="Only an approved model can be preferred"):
         library.decide(library_db, 1, "prefer")
+
+
+def test_a_file_that_declares_a_vehicle_says_so_on_its_own_page(library_db: Session):
+    assert library.detail(library_db, 1).vehicle == ""
+    path = Path(library.glb_path(library.sha_of(library_db, 1)))
+    doc, binary = gltf.split_glb(path.read_bytes())
+    doc["scenes"][0]["extras"] = {"strata": {"vehicle": {"kind": "bicycle"}}}
+    path.write_bytes(gltf.join_glb(doc, binary))
+    assert library.detail(library_db, 1).vehicle == "bicycle"
+    path.unlink()
+    assert library.detail(library_db, 1).vehicle == ""  # the page still opens without its file
 
 
 def test_search_wants_every_word_somewhere(library_db: Session):
