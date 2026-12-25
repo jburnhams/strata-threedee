@@ -1,8 +1,8 @@
 """The library's records: SQLAlchemy models, migrated by Alembic (`src/threedee/migrations/`, declared in `strata-db.toml`).
 
 - `packs`: where models came from, with the maker and the licence each use has to respect.
-- `concepts` and `aliases`: what a model shows, by the names people ask for. The names are Etch's (one concept per
-  thing, synonyms as aliases, "sliced" as a variant), so one word finds a picture there and a model here.
+- `concepts`: what a model shows, only as a reference to strata-taxonomy, which holds the names, variants and meaning
+  every strata app shares, so one word finds a picture there and a model here.
 - `models`: one immutable GLB of a concept, kept on disk under its hash (`settings.files`).
 - `decisions`: what was decided about a model, and by whom.
 
@@ -13,10 +13,9 @@ Each model change comes with a reviewed revision (`uv run strata-db revision -m 
 
 from sqlalchemy import Boolean, Float, ForeignKey, Integer, MetaData, String, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, MappedAsDataclass, mapped_column
-from strata_python.assets.store import AliasRow, AssetRow, ConceptRow, DecisionRow
+from strata_python.assets.referenced import RefRow
+from strata_python.assets.store import AssetRow, DecisionRow
 from strata_python.db import NAMING_CONVENTION
-
-TAXONOMY = "taxonomy"  # the source of a name strata-taxonomy gave; a pack's own names always win over one
 
 
 class Base(MappedAsDataclass, DeclarativeBase):
@@ -39,23 +38,10 @@ class Pack(Base):
     revision: Mapped[str] = mapped_column(String(80))
 
 
-class Concept(ConceptRow, Base):
-    """What a model shows, by the name it is asked for: lower case, singular, British ("bin lorry"). `tags` are words its
-    packs file it under ("vegetable"), for search."""
+class Concept(RefRow, Base):
+    """Which thing models show, as strata-taxonomy's id for it. Its names, variants, category and meaning are there."""
 
     __tablename__ = "concepts"
-
-    # What it is in Open English WordNet ("oewn-02961779-n"), as strata-taxonomy says: the id every strata app shares.
-    # Empty until `threedee taxonomy load`, and for a thing it does not know.
-    meaning: Mapped[str] = mapped_column(String(40), default="", server_default="", index=True)
-
-
-class Alias(AliasRow, Base):
-    """Another name for a concept. A text means one concept only, so a lookup never has to choose. One can stand for a
-    variant: "double bed" is a bed, tagged double. `source` is "pack", or `TAXONOMY` for what a load gave and replaces."""
-
-    __tablename__ = "aliases"
-    __table_args__ = (UniqueConstraint("text", name="uq_aliases_text"),)
 
 
 class Model(AssetRow, Base, kw_only=True):
