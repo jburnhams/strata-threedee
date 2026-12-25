@@ -2,6 +2,12 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-25 (grab a model on any screen)
+
+**Take strata-react 3.13.0 (branch `claude/project-thread-db51p5`).** On screens with a device pixel ratio above 1, a drag in the Physics view turned the camera instead of taking hold.
+
+- `web/package.json`, `web/package-lock.json`: strata-react 3.13.0, which fixes that and draws the view with WebGPU where the browser has it, WebGL otherwise (jburnhams/strata-react#672).
+
 ## 2026-12-25 (errors stay where they happen)
 
 **`RouteError` on the root route (branch `claude/project-thread-738ib8`)**
