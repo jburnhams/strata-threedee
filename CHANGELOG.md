@@ -6,7 +6,7 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 **A model kit of our own, and 50 USDCraft-10K assets for review** — Jonathan: take USDCraft's approach, libraries and assets, not its SDK, and have our own agent write models.
 
-- **new** `modelkit/` (`README.md`, `model.py`, `shapes.py`, `testing.py`, `glb.py`, `__main__.py`): a model as a Python program, built, checked and written to a GLB with mass, colliders, joints and a `move` clip.
+- **new** `modelkit/` (`README.md`, `model.py`, `shapes.py`, `testing.py`, `glb.py`, `lite.py`, `__main__.py`): a model as a Python program, built, checked and written to a GLB with mass, colliders, joints and a `move` clip; `lite.glb` is a simplified copy for a browser.
 - **new** `assets/` (`usd.py`, `fetch.py`, `picks.toml`): chosen dataset assets, pinned by commit and SHA-256, converted from OpenUSD.
 - **new** `src/threedee/packs/usdcraft.toml`; `src/threedee/importer.py`: Apache-2.0 is accepted, a pack may be `review` (filed as candidates) and `own_physics` (not resized).
 - `made/manifest.py`: a pack waiting for review takes no name from our own pack.

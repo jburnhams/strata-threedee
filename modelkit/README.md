@@ -5,10 +5,13 @@ A model is a Python program; this builds it, checks it and writes one GLB with p
 libraries theirs uses. strata-agent's authoring agent writes these programs; a person approves the result here.
 
 ```bash
-uv run python -m modelkit model.py --out build/thing   # model.glb and report.json; exit 1 if a check fails
+uv run python -m modelkit model.py --out build/thing   # model.glb, lite.glb, report.json; exit 1 if a check fails
 ```
 
 The program is ordinary Python and runs with your rights: run one you did not write in a sandbox.
+
+`lite.glb` has the same parts and joints with each shape simplified (`lite.lighten`, 5 mm): a bicycle goes from
+35,000 triangles to 7,000. The full `model.glb` is the one to render (`threedee picture NAME --look realistic`).
 
 ## The file
 

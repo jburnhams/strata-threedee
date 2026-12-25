@@ -1,5 +1,5 @@
-"""`python -m modelkit model.py --out DIR [--json]`: run a model's program, check it, and write `model.glb` and
-`report.json`. The program is Python and runs with this process's rights: run one you did not write in a sandbox.
+"""`python -m modelkit model.py --out DIR `: run a model's program, check it, and write `model.glb`, a lighter
+`lite.glb` for a browser, and `report.json`. The program is Python and runs with this process's rights: run one you did not write in a sandbox.
 
 A model file defines `build() -> Model` and may define `tests(t: Tests)`."""
 
@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from modelkit import glb
+from modelkit.lite import lighten
 from modelkit.model import Model
 from modelkit.testing import Tests, built_in
 
@@ -46,6 +47,7 @@ def run(source: Path, out: Path) -> dict[str, Any]:
                 },
                 "tests": len(t.results),
             }
+            (out / "lite.glb").write_bytes(glb.export(lighten(model)))  # last: it changes the model
     except Exception:  # whatever the model's program raised is its author's to read
         report["problems"] = [traceback.format_exc(limit=4)]
     report["ok"] = not report["problems"] and not report["failed_tests"] and bool(report["facts"])

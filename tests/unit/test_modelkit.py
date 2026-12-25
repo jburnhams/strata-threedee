@@ -26,6 +26,7 @@ from modelkit import (
 )
 from modelkit.__main__ import run
 from modelkit.glb import export
+from modelkit.lite import lighten
 from modelkit.testing import Tests, built_in
 
 WOOD = Material("wood", (0.6, 0.4, 0.2))
@@ -57,6 +58,7 @@ def test_a_model_is_built_checked_and_written(tmp_path: Path):
     source.write_text(CHEST, "utf-8")
     report = run(source, tmp_path / "out")
     assert report["ok"], report
+    assert (tmp_path / "out" / "lite.glb").is_file()
     assert report["facts"]["mass_kg"] == 5
     data = (tmp_path / "out" / "model.glb").read_bytes()
     doc, _ = gltf.split_glb(data)
@@ -134,3 +136,12 @@ def test_every_shape_is_a_mesh():
         from_cadquery(cadquery.Workplane().box(0.1, 0.1, 0.1).edges().fillet(0.01)),
     ]
     assert all(len(m.faces) for m in meshes)
+
+
+def test_a_lighter_copy_has_fewer_triangles_and_the_same_size():
+    m = Model("ball")
+    m.part("ball", mass=1).add(sphere(0.5), WOOD, at=(0, 0, 0.5))
+    full = gltf.Glb(export(m))
+    light = gltf.Glb(export(lighten(m, 0.01)))
+    assert light.triangles < full.triangles / 2
+    assert light.size == pytest.approx(full.size, abs=0.03)
