@@ -16,7 +16,7 @@ import {
   TextLink,
   useLoad,
 } from 'strata-react'
-import { type Action, api, fullName, glbUrl, keys, type ModelDetail, namedPath, statusWords, stillUrl } from '../api'
+import { type Action, api, fullName, exportUrl, glbUrl, keys, type ModelDetail, namedPath, statusWords, stillUrl } from '../api'
 
 const ModelViewer = lazy(() => import('strata-react/model').then(m => ({ default: m.ModelViewer })))
 
@@ -84,6 +84,25 @@ function ModelView({ m }: { m: ModelDetail }) {
               </ButtonLink>
               <ButtonLink to={`/?q=${encodeURIComponent(m.name)}`} variant="outline">
                 Other models of {m.name}
+              </ButtonLink>
+            </div>
+          </section>
+          <section aria-labelledby="export" className="grid gap-3">
+            <h2 id="export" className="type-heading">
+              Export
+            </h2>
+            <p className="type-body-sm text-muted-foreground">
+              A zip to unpack over a Quake 2 game or mod folder, or the still shape for another 3D tool.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <ButtonLink href={exportUrl(m.id, 'player')} download={`${m.name}-player.zip`} variant="outline">
+                Quake 2 player
+              </ButtonLink>
+              <ButtonLink href={exportUrl(m.id, 'monster')} download={`${m.name}-monster.zip`} variant="outline">
+                Quake 2 monster
+              </ButtonLink>
+              <ButtonLink href={exportUrl(m.id, 'obj')} download={`${m.name}-obj.zip`} variant="outline">
+                OBJ
               </ButtonLink>
             </div>
           </section>

@@ -37,6 +37,12 @@ export const keys = {
 export const glbUrl = (id: number) => api.url(`/api/models/${id}/model.glb`)
 export const stillUrl = (id: number) => api.url(`/api/models/${id}/still.png`)
 
+export type Exported = 'player' | 'monster' | 'obj'
+
+/** A zip of a model as another program's files: a Quake 2 player or monster, or OBJ. */
+export const exportUrl = (id: number, as: Exported) =>
+  api.url(`/api/models/${id}/export?${as === 'obj' ? 'format=obj' : `format=md2&kind=${as}`}`)
+
 /** The path another app asks for this model by: its name, and its variant when it has one. */
 export function namedPath(m: Pick<ModelSummary, 'name' | 'variant'>): string {
   const variant = m.variant ? `?variant=${encodeURIComponent(m.variant)}` : ''

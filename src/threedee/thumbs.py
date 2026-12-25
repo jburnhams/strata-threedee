@@ -16,8 +16,7 @@ import math
 import numpy as np
 from numpy.typing import NDArray
 from PIL import Image
-
-from threedee.gltf import Floats, Glb, Surface
+from strata_python.model3d.gltf import Floats, Glb, Surface
 
 VERSION = 1  # in the cached file's name: raise it when the drawing changes, and old stills are left behind
 SIZE = 320

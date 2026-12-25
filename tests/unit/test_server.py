@@ -3,9 +3,10 @@ from pathlib import Path
 import pytest
 import uvicorn
 from fastapi.testclient import TestClient
+from strata_python.model3d import gltf
 from strata_python.testing import assert_openapi_current
 
-from threedee import __version__, gltf
+from threedee import __version__
 from threedee.server import app as server_app
 from threedee.server.app import create_app
 
@@ -101,7 +102,7 @@ def test_system_settings_and_main(stocked: TestClient, monkeypatch: pytest.Monke
     s = stocked.get("/api/system").json()
     assert (s["version"], s["models"]) == (__version__, 4)
     assert s["home_bytes"] > 4 * 1000
-    assert stocked.get("/api/settings").json() == {}
+    assert stocked.get("/api/settings").json() == {"quake2_palette": ""}
 
     runs: list[tuple[str, int, str]] = []
     monkeypatch.setattr(uvicorn, "run", lambda app, host, port, log_level: runs.append((host, port, log_level)))

@@ -4,6 +4,19 @@ The strata apps' library of 3D models. It holds openly licensed models under pla
 
 Today it has 1,390 low-detail models, all CC0 (most built by its own scripts, [made/](made/README.md)): food, kitchen, furniture, street, vehicles, animals and plants. Rendering with Blender, models made by agents, and whole scenes come next: [docs/implementation-plan.md](docs/implementation-plan.md).
 
+## Export (Quake 2, OBJ)
+
+A model's page has download buttons, and the command line does the same with more choices:
+
+```sh
+./threedee export cow --kind player -o ~/quake2/baseq2            # players/cow/: 198 frames, skin, icon
+./threedee export wolf --kind monster --like infantry/tris.md2 -o mod/   # in place of a stock monster
+./threedee export chair --format obj -o chair.zip
+./threedee set quake2_palette /home/ada/quake2/baseq2/pak0.pak    # for the original game's colours
+```
+
+The model's clips fill the game's frames (`--clip run=Gallop` picks one); a model with no rig is moved as one piece, so it can still lunge and fall. To replace a stock monster pass its own `tris.md2` (from your copy of the game) as `--like`: the frame numbers are fixed in the game's code. A model of more than 2048 points or 4096 triangles is refused. The formats are [strata-python's `model3d`](https://github.com/jburnhams/strata-python#3d-models). Over HTTP: `GET /api/v1/models/{name}/export?format=md2&kind=player`.
+
 ## Quick start
 
 ```bash

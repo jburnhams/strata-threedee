@@ -68,3 +68,16 @@ def test_doctor_serve_and_openapi(capsys: pytest.CaptureFixture[str], monkeypatc
     out = tmp_path / "openapi.json"
     assert cli.main(["openapi", "-o", str(out)]) == 0
     assert '"/api/v1/models/{name}/meta"' in out.read_text(encoding="utf8")
+
+
+def test_a_model_is_written_out_for_quake(checkout: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    assert cli.main(["import", "shapes", "--folder", checkout]) == 0
+    assert cli.main(["export", "car", "--kind", "player", "-o", str(tmp_path / "baseq2")]) == 0
+    assert (tmp_path / "baseq2" / "players" / "car" / "tris.md2").is_file()
+    assert "198 frames" in capsys.readouterr().out
+    out = tmp_path / "car.zip"
+    assert cli.main(["export", "car", "--format", "obj", "--as", "beetle", "-o", str(out)]) == 0
+    assert out.is_file()
+    for wrong in (["apple"], ["car", "--clip", "run"], ["car", "--clip", "run=Fly"], ["car", "--like", "gone.md2"]):
+        with pytest.raises(SystemExit):
+            cli.main(["export", *wrong, "-o", str(out)])

@@ -1,9 +1,10 @@
 """Command line. From strata-python: `doctor`, `set`, `serve` and `openapi`. The app's own: `packs` lists the packs that
-can be imported, `import` brings them in, `search` and `get` find models, `taxonomy missing` lists what there is no model of.
+can be imported, `import` brings them in, `search` and `get` find models, `export` writes one as a Quake 2 model or OBJ, `taxonomy missing` lists what there is no model of.
 The words are strata-taxonomy's (`STRATA_TAXONOMY_URL`), so these need it running."""
 
 import argparse
 import json
+import os
 import shutil
 import sys
 from collections.abc import Sequence
@@ -11,8 +12,10 @@ from typing import TYPE_CHECKING
 
 from strata_python import cli as shared
 from strata_python.clients.taxonomy import Rejected, TaxonomyClient, Unavailable
+from strata_python.model3d.export import FORMATS, Options
+from strata_python.model3d.quake2 import KINDS
 
-from threedee import __version__, db, importer, library, settings, taxonomy
+from threedee import __version__, db, export, importer, library, settings, taxonomy
 
 if TYPE_CHECKING:
     from fastapi import FastAPI
@@ -97,6 +100,48 @@ def cmd_get(args: argparse.Namespace) -> int:
     return 0
 
 
+def _read(path: str) -> bytes:
+    with open(path, "rb") as f:
+        return f.read()
+
+
+def cmd_export(args: argparse.Namespace) -> int:
+    pairs = [c.split("=", 1) for c in args.clip]
+    if any(len(p) != 2 for p in pairs):
+        sys.exit("--clip is ACTION=CLIP, such as run=Gallop.")
+    try:
+        options = Options(
+            name=args.as_name,
+            kind=args.kind,
+            skin=args.skin,
+            height=args.height,
+            palette=export.palette(args.palette) if args.palette else None,
+            like=_read(args.like) if args.like else None,
+            clips=dict(pairs),
+        )
+        with db.session() as s:
+            out = export.of_model(s, library.find(s, args.name, args.variant).id, args.format, options)
+        if args.out.endswith(".zip"):
+            with open(args.out, "wb") as f:
+                f.write(out.zip())
+        else:
+            for path, data in out.files.items():
+                to = os.path.join(args.out, *path.split("/"))
+                os.makedirs(os.path.dirname(to), exist_ok=True)
+                with open(to, "wb") as f:
+                    f.write(data)
+    except KeyError as e:
+        sys.exit(str(e.args[0]))
+    except (ValueError, OSError) as e:
+        sys.exit(str(e))
+    for path in sorted(out.files):
+        print(f"  {path}")
+    for note in out.notes:
+        print(note)
+    print(f"written to {args.out}")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="threedee")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -121,6 +166,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     g.add_argument("--variant", default="", help='how it differs from the plain thing, such as "chopped"')
     g.add_argument("-o", "--out", help="write its GLB file here")
     g.set_defaults(fn=cmd_get)
+    x = sub.add_parser("export", help="write a model as a Quake 2 player or monster, or as OBJ")
+    x.add_argument("name")
+    x.add_argument("--variant", default="")
+    x.add_argument("--format", choices=sorted(FORMATS), default="md2")
+    x.add_argument("--kind", choices=KINDS, default="model", help="md2: what the game is to use it as")
+    x.add_argument("--as", dest="as_name", default="", help="the folder's name (default: the model's)")
+    x.add_argument("--skin", default="skin", help="md2: the skin's file name")
+    x.add_argument("--height", type=float, help="md2: in game units (a player stands 56)")
+    x.add_argument("--like", help="md2: the tris.md2 of the monster to replace; its frames, size and skins are copied")
+    x.add_argument("--clip", action="append", default=[], help="md2: ACTION=CLIP, such as run=Gallop (repeatable)")
+    x.add_argument("--palette", help="md2: pics/colormap.pcx or the .pak holding it (default: the setting)")
+    x.add_argument("-o", "--out", required=True, help="a folder (the game's, or a mod's) or a .zip")
+    x.set_defaults(fn=cmd_export)
     shared.add_set(sub, settings.SETTINGS)
     shared.add_serve(sub, run_server, default_port=8379)
     shared.add_openapi(sub, create_app)
