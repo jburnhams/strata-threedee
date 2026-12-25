@@ -46,7 +46,10 @@ def tests(t):
 
 - Shapes: `box(size, bevel)`, `cylinder(radius, length)`, `sphere`, `capsule`, `torus`, `tube(points, radius)`,
   `lathe([(radius, z), ...])`, `extrude(outline, height)`, `union`, `difference`, `intersection`,
-  `hull(points)`. `part.add(mesh, material, at=, rpy=, name=)`.
+  `hull(points)`, `loft([ring, ring, ...])` (flat rings of 3D points, the same number in each), `sweep(outline, path)`.
+  Edges: `fillet(mesh, r)` rounds and `chamfer(mesh, size)` cuts every outward edge (anything thinner than twice that
+  is lost); `offset(mesh, d)` grows or shrinks; `shell(mesh, thickness)` hollows (open it with `difference`). There
+  is no CadQuery, no picking of single edges and no smooth (curved) loft. `part.add(mesh, material, at=, rpy=, name=)`.
 - Joints: `hinge` and `slide` (limits, 0 is rest), `spin`, `fixed`. A tree: one parent each.
 - Tests: `t.check(name, ok, details)`, `t.pose(joint=value)`, `t.bounds(part)`, `t.distance(a, b)`,
   `t.allow_overlap(a, b, reason)`, `t.allow_loose(part, reason)`.

@@ -13,7 +13,7 @@ for lib in octomath:"$oct/src/math/*.cpp" octomap:"$oct/src/*.cpp"; do
   objs=()
   for f in ${lib#*:}; do
     o=$deps/oct_$(basename "$f" .cpp).o
-    $CXX $CXXFLAGS $emulated -Dpopen=fopen -Dpclose=fclose -O2 -I"$oct/include" -I"$oct/include/octomap" -c "$f" -o "$o"
+    $CXX $CXXFLAGS $emulated -Dpopen=fopen -Dpclose=fclose -O3 -I"$oct/include" -I"$oct/include/octomap" -c "$f" -o "$o"
     objs+=("$o")
   done
   mkdir -p "$prefix/lib"; "$sdk/bin/llvm-ar" rcs "$prefix/lib/lib${lib%%:*}.a" "${objs[@]}"
@@ -38,7 +38,7 @@ cm "$dir" -DFCL_STATIC_LIBRARY=ON -DBUILD_TESTING=OFF -DFCL_WITH_OCTOMAP=ON -DFC
 # setup.py adds the host's /usr/include and links only fcl and octomap
 sed -i 's|^def get_include_dirs():|def get_include_dirs():\n    import numpy\n    return [os.environ["PREFIX"] + "/include", os.environ["PREFIX"] + "/include/eigen3", os.environ["NATIVE_DEPS"] + "/numpy/_core/include"]|; s|^def get_libraries_dir():|def get_libraries_dir():\n    return [os.environ["PREFIX"] + "/lib"]|; s|libraries = \["fcl", "octomap"\]|libraries = ["fcl", "octomap", "octomath", "ccd"]|; s|"-std=c++11"|"-std=c++14"|' setup.py
 export PREFIX=$prefix
-export CFLAGS="$CFLAGS $emulated" CXXFLAGS="$CXXFLAGS $emulated"
+export CFLAGS="$CFLAGS $emulated -O3" CXXFLAGS="$CXXFLAGS $emulated -O3"  # setup.py adds no optimisation of its own
 export LDSHARED="$CXX -shared" LDCXXSHARED="$CXX -shared"
 export LDFLAGS="$LDFLAGS $deps/libnoexcept.a $libs"
 python -m pip wheel --no-deps --no-build-isolation -v -w "$WHEEL_DIR" .

@@ -13,13 +13,19 @@ from modelkit import (
     Model,
     box,
     capsule,
+    chamfer,
     cylinder,
     difference,
     extrude,
+    fillet,
     hull,
     intersection,
     lathe,
+    loft,
+    offset,
+    shell,
     sphere,
+    sweep,
     torus,
     tube,
     union,
@@ -139,6 +145,40 @@ def test_every_shape_is_a_mesh():
 
 def test_a_shape_wholly_inside_a_solid_one_touches_it():
     assert len(clumps([box((1, 1, 1)), box((0.2, 0.2, 0.2))])) == 1
+
+
+def test_edges_are_rounded_and_cut_and_the_faces_stay():
+    block = difference(box((0.2, 0.1, 0.05)), cylinder(0.02, 0.2))
+    for eased in (fillet(block, 0.005), chamfer(block, 0.005)):
+        assert eased.is_watertight
+        assert eased.volume < block.volume
+        assert eased.extents == pytest.approx(block.extents, abs=1e-6)
+
+
+def test_a_shape_is_grown_shrunk_and_hollowed():
+    cube = box((0.1, 0.1, 0.1))
+    assert offset(cube, 0.01).extents == pytest.approx([0.12] * 3, abs=1e-6)
+    assert offset(cube, -0.01).extents == pytest.approx([0.08] * 3, abs=1e-6)
+    assert offset(cube, 0).volume == pytest.approx(cube.volume)
+    assert shell(cube, 0.01).volume == pytest.approx(0.1**3 - 0.08**3, rel=0.02)
+    for too_far in (lambda: fillet(cube, 0.06), lambda: offset(cube, -0.06), lambda: shell(cube, 0.06)):
+        with pytest.raises(ValueError, match=r"thinner|left"):
+            too_far()
+
+
+def test_lofts_and_sweeps_are_closed_solids():
+    square = [(-0.1, -0.1), (0.1, -0.1), (0.1, 0.1), (-0.1, 0.1)]
+    for turn in (square, square[::-1]):
+        frustum = loft([[(x, y, 0) for x, y in turn], [(x / 2, y / 2, 0.3) for x, y in turn]])
+        assert frustum.volume == pytest.approx(0.3 / 3 * (0.04 + 0.01 + 0.02))
+    # A concave outline: the caps must not fill its notch.
+    ell = [(0, 0), (0.2, 0), (0.2, 0.1), (0.1, 0.1), (0.1, 0.2), (0, 0.2)]
+    assert loft([[(x, y, z) for x, y in ell] for z in (0, 1)]).volume == pytest.approx(0.03)
+    rail = sweep([(-0.01, -0.01), (0.01, -0.01), (0.01, 0.01), (-0.01, 0.01)], [(0, 0, 0), (0, 0, 1), (1, 0, 1)])
+    assert rail.is_watertight
+    assert rail.volume == pytest.approx(0.02 * 0.02 * 2)
+    with pytest.raises(ValueError, match="rings"):
+        loft([[(0, 0, 0), (1, 0, 0), (0, 1, 0)]])
 
 
 def test_a_lighter_copy_has_fewer_triangles_and_the_same_size():

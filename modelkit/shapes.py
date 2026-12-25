@@ -108,6 +108,100 @@ def intersection(a: Mesh, b: Mesh) -> Mesh:
     return _from_manifold(_to_manifold(a) ^ _to_manifold(b))
 
 
+def _ball(radius: float, segments: int) -> Any:
+    return manifold3d.Manifold.sphere(radius, segments)
+
+
+def _kept(solid: Any, why: str) -> Mesh:
+    if solid.is_empty():
+        raise ValueError(why)
+    return _from_manifold(solid)
+
+
+def _eased(mesh: Mesh, radius: float, segments: int) -> Mesh:
+    """Shrunk by a ball and grown by it again: the outward edges take the ball's shape, the faces stay put."""
+    ball = _ball(radius, segments)
+    core = _to_manifold(mesh).minkowski_difference(ball)
+    if core.is_empty():
+        raise ValueError(f"nothing is left: every part of the shape is thinner than {2 * radius:g} m")
+    return _from_manifold(core.minkowski_sum(ball))
+
+
+def fillet(mesh: Mesh, radius: float) -> Mesh:
+    """Every outward edge rounded. What is thinner than twice `radius` is lost, so keep it small."""
+    return _eased(mesh, radius, 16)
+
+
+def chamfer(mesh: Mesh, size: float) -> Mesh:
+    """Every outward edge cut flat, `size` along each face. What is thinner than twice `size` is lost."""
+    return _eased(mesh, size, 4)  # a ball of four segments is an octahedron
+
+
+def offset(mesh: Mesh, distance: float) -> Mesh:
+    """Grown by `distance` with rounded edges, or shrunk when it is negative."""
+    solid = _to_manifold(mesh)
+    if distance >= 0:
+        return _from_manifold(solid.minkowski_sum(_ball(distance, 16)) if distance else solid)
+    return _kept(solid.minkowski_difference(_ball(-distance, 16)), "nothing is left after shrinking that far")
+
+
+def shell(mesh: Mesh, thickness: float) -> Mesh:
+    """Hollow, with walls `thickness` thick inside the old surface; cut an opening with `difference`."""
+    solid = _to_manifold(mesh)
+    inside = solid.minkowski_difference(_ball(thickness, 16))
+    if inside.is_empty():
+        raise ValueError(f"no room inside: the shape is thinner than two walls of {thickness:g} m")
+    return _from_manifold(solid - inside)
+
+
+def loft(sections: list[list[Vec]]) -> Mesh:
+    """A solid through flat rings of 3D points, each with the same number of points in the same order."""
+    rings = np.array(sections, dtype=float)
+    if rings.ndim != 3 or len(rings) < 2 or rings.shape[1] < 3:
+        raise ValueError("loft takes two or more rings, each of the same three or more points")
+    count, n = len(rings), rings.shape[1]
+    faces: list[tuple[int, int, int]] = []
+    for k in range(count - 1):
+        for i in range(n):
+            a, b = k * n + i, k * n + (i + 1) % n
+            faces += [(a, b, b + n), (a, b + n, a + n)]
+    for k, flip in ((0, True), (count - 1, False)):
+        ring = rings[k] - rings[k].mean(axis=0)
+        u, v = np.linalg.svd(ring)[2][:2]
+        flat = np.stack([ring @ u, ring @ v], axis=1)
+        x, y = flat[:, 0], flat[:, 1]
+        order = np.arange(n) if float(x @ np.roll(y, -1) - y @ np.roll(x, -1)) > 0 else np.arange(n)[::-1]
+        for tri in manifold3d.triangulate([flat[order]]):
+            a, b, c = (int(order[i]) for i in tri)
+            # The cap runs against the sides' edges, whichever way the ring was drawn in its own plane.
+            if (order[0] != 0) != flip:
+                b, c = c, b
+            faces.append((k * n + a, k * n + b, k * n + c))
+    out = trimesh.Trimesh(rings.reshape(-1, 3), faces, process=True)
+    if out.volume < 0:
+        out.invert()
+    return _from_manifold(_to_manifold(out))
+
+
+def sweep(outline: list[tuple[float, float]], path: list[Vec]) -> Mesh:
+    """A flat outline carried along `path`, mitred at each bend. The outline's x and y are across the path."""
+    points = np.array(path, dtype=float)
+    steps = np.diff(points, axis=0)
+    steps /= np.linalg.norm(steps, axis=1)[:, None]
+    first = steps[0]
+    side = np.cross((0.0, 0.0, 1.0) if abs(first[2]) < 0.9 else (1.0, 0.0, 0.0), first)
+    side /= np.linalg.norm(side)
+    up = np.cross(first, side)
+    ring = np.array([x * side + y * up for x, y in outline]) + points[0]
+    rings = [ring]
+    for i, along in enumerate(steps):
+        end = points[i + 1]
+        normal = along + steps[i + 1] if i + 1 < len(steps) else along
+        ring = ring + along * (((end - ring) @ normal) / (along @ normal))[:, None]
+        rings.append(ring)
+    return loft(rings)  # ty: ignore[invalid-argument-type]
+
+
 def place(mesh: Mesh, at: Vec = (0, 0, 0), rpy: Vec = (0, 0, 0)) -> Mesh:
     out = mesh.copy()
     out.apply_transform(trimesh.transformations.euler_matrix(*rpy, axes="sxyz"))
