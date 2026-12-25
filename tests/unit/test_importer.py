@@ -140,13 +140,13 @@ def test_a_sized_entry_goes_in_to_scale(db_session: Session):
 def test_new_bytes_keep_the_concept_a_person_chose_and_keep_waiting(library_db: Session):
     old = library_db.get_one(Model, 1)
     car = library_db.get_one(Model, 3)
-    old.concept_id, old.status = car.concept_id, "candidate"
+    old.concept_id, old.status, old.tags = car.concept_id, "candidate", "toy"
     library_db.commit()
     importer.load(
         library_db, "shapes", a_pack(revision="b" * 40), reader(pack_files() | box("carrot", {"scale": [1, 7, 1]}))
     )
     new = library_db.get_one(Model, 5)
-    assert (new.concept_id, new.status) == (car.concept_id, "candidate")
+    assert (new.concept_id, new.status, new.tags) == (car.concept_id, "candidate", "toy")
 
 
 def test_an_entry_with_its_own_url_is_read_from_there(http_server, db_session: Session):

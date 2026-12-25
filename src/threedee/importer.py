@@ -177,7 +177,10 @@ def load(db: Session, slug: str, m: Manifest, read: gltf.Read) -> ImportResult:
                 pack_id=pack.id,
                 source_ref=e.file,
                 sha256=sha,
-                tags=parse_tags([e.variant, *meant.split()]),
+                # A moved model's tags go with the concept it was moved to, not with the pack's name for it.
+                tags=live[0].tags
+                if live and live[0].concept_id != concept.id
+                else parse_tags([e.variant, *meant.split()]),
                 author=e.author or m.author,
                 source=e.source
                 or (f"https://github.com/{m.repo}/blob/{m.revision}/{m.folder}/{e.file}{m.ext}" if m.repo else m.home),
