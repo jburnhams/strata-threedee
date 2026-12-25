@@ -70,6 +70,29 @@ def test_doctor_serve_and_openapi(capsys: pytest.CaptureFixture[str], monkeypatc
     assert '"/api/v1/models/{name}/meta"' in out.read_text(encoding="utf8")
 
 
+def test_a_model_is_written_out_for_quake(checkout: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    assert cli.main(["import", "shapes", "--folder", checkout]) == 0
+    assert cli.main(["export", "car", "--kind", "player", "-o", str(tmp_path / "baseq2")]) == 0
+    assert (tmp_path / "baseq2" / "players" / "car" / "tris.md2").is_file()
+    assert "198 frames" in capsys.readouterr().out
+    out = tmp_path / "car.zip"
+    assert cli.main(["export", "car", "--format", "obj", "--as", "beetle", "-o", str(out)]) == 0
+    assert out.is_file()
+    # Matched on what was said, so a flag the parser stopped knowing cannot pass as a refusal.
+    for wrong, said in (
+        (["apple"], "apple"),
+        (["car", "--clip", "run"], "--clip"),
+        (["car", "--clip", "run=Fly"], "Fly"),
+        (["car", "--like", "gone.md2"], "gone.md2"),
+    ):
+        capsys.readouterr()
+        with pytest.raises(SystemExit) as stopped:
+            cli.main(["export", *wrong, "-o", str(out)])
+        refusal = f"{stopped.value}{capsys.readouterr().err}"
+        assert said in refusal
+        assert "unrecognized arguments" not in refusal
+
+
 def test_a_picture_in_a_look(checkout: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.delenv("THREEDEE_BLENDER_PYTHON", raising=False)
     assert cli.main(["import", "shapes", "--folder", checkout]) == 0

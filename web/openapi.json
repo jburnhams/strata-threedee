@@ -542,7 +542,15 @@
     "type": "object"
    },
    "ThreedeeSettings": {
-    "properties": {},
+    "properties": {
+     "quake2_palette": {
+      "title": "Quake2 Palette",
+      "type": "string"
+     }
+    },
+    "required": [
+     "quake2_palette"
+    ],
     "title": "ThreedeeSettings",
     "type": "object"
    },
@@ -824,6 +832,107 @@
     "summary": "Post Decision"
    }
   },
+  "/api/models/{model_id}/export": {
+   "get": {
+    "operationId": "get_export_api_models__model_id__export_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "model_id",
+      "required": true,
+      "schema": {
+       "title": "Model Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "format",
+      "required": false,
+      "schema": {
+       "default": "md2",
+       "title": "Format",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "kind",
+      "required": false,
+      "schema": {
+       "default": "model",
+       "enum": [
+        "model",
+        "player",
+        "monster"
+       ],
+       "title": "Kind",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "name",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Name",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "skin",
+      "required": false,
+      "schema": {
+       "default": "skin",
+       "title": "Skin",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "height",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Height"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/zip": {
+        "schema": {
+         "format": "binary",
+         "type": "string"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Export"
+   }
+  },
   "/api/models/{model_id}/model.glb": {
    "get": {
     "operationId": "get_file_api_models__model_id__model_glb_get",
@@ -1013,6 +1122,107 @@
      }
     },
     "summary": "Get System"
+   }
+  },
+  "/api/v1/models/{name}/export": {
+   "get": {
+    "operationId": "get_named_export_api_v1_models__name__export_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "title": "Name",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "variant",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Variant",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "format",
+      "required": false,
+      "schema": {
+       "default": "md2",
+       "title": "Format",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "kind",
+      "required": false,
+      "schema": {
+       "default": "model",
+       "enum": [
+        "model",
+        "player",
+        "monster"
+       ],
+       "title": "Kind",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "skin",
+      "required": false,
+      "schema": {
+       "default": "skin",
+       "title": "Skin",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "height",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Height"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/zip": {
+        "schema": {
+         "format": "binary",
+         "type": "string"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Named Export"
    }
   },
   "/api/v1/models/{name}/meta": {

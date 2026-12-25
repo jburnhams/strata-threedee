@@ -4,6 +4,13 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-25
 
+**Export to Quake 2 and OBJ** — Jonathan: add Quake 2 model export for players and monsters, as part of general export, with the common code in strata-python.
+
+- **new** `src/threedee/export.py`, `tests/unit/test_export.py`: a model as `strata_python.model3d`'s formats; the `quake2_palette` setting in `settings.py`.
+- `cli.py`: `export`. `server/app.py`: `/api/models/{id}/export` and `/api/v1/models/{name}/export`. `web/src/screens/ModelScreen.tsx`, `api.ts`: three download buttons.
+- `src/threedee/gltf.py` and its test moved to strata-python (1.2.2), so the imports and `pyproject.toml` changed; `made/build.py` and `made/README.md` too, as the model builder reads GLB.
+- `README.md`, `AGENTS.md`, `tests/README.md`, `tests/unit/README.md`, `web/openapi.json`, `web/src/api.generated.ts`.
+
 **Pictures of a model in four looks.** Asked: different rendering options, from super realistic to flattened 2D.
 - `src/threedee/thumbs.py`: `toon` and `flat` beside the standard still, with an ink outline; standard is unchanged.
 - **new** `src/threedee/realistic.py`, `src/threedee/blender/render.py`: a path-traced picture (Cycles, on the CPU) by a Python named in `THREEDEE_BLENDER_PYTHON`.

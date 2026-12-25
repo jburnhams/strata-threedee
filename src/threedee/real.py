@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from importlib import resources
 from typing import Any
 
-from threedee import gltf
+from strata_python.model3d import gltf
 
 SHAPES, PHYSICS = "KHR_implicit_shapes", "KHR_physics_rigid_bodies"
 MEASURES = frozenset({"h", "l", "d"})  # height, longest side, diameter (round: the collider is a sphere)

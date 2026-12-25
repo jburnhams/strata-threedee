@@ -13,8 +13,9 @@ from strata_python.assets.store import NOT_NAMES, DecisionOut, Status, as_utc
 from strata_python.clients.taxonomy import TaxonomyClient
 from strata_python.contracts import ApiModel, Page
 from strata_python.files import write_bytes_atomic
+from strata_python.model3d import gltf
 
-from threedee import gltf, realistic, settings, thumbs
+from threedee import realistic, settings, thumbs
 from threedee.models import Concept, Decision, Model, Pack
 
 Action = Literal["approve", "reject", "reopen", "prefer"]

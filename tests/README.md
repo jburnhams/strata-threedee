@@ -30,7 +30,7 @@ CI (`.github/workflows/`): `unit.yml` (lint, unit tests with coverage on Linux f
 - Both suites are hermetic (the strata-python plugin, autouse): `~` and `THREEDEE_HOME` point into a fresh folder outside `tmp_path`, and any outbound (non-loopback) connection fails the test.
 - Fixtures from the plugin: `http_server` (a real HTTP server on loopback, scripted per test: use it for anything that makes outbound requests), `live_app` (the app under uvicorn on a real port), `db_session`/`db_engine`/`db_url`/`db_env`, and the last-resort doubles `fake_urlopen`, `fake_popen`, `fake_run`, `no_sleep` (see the testing policy in `AGENTS.md`: real requests, real databases and real programs by default). `tests/conftest.py` adds `client`, and `stocked` and `library_db`: the same over a library of four small models.
 - `utils/`: the app's own helpers, importable by name in any test (`tests/utils` is on `pythonpath`). `shapes.py` builds real glTF boxes and a small pack of them. Tests import in importlib mode, so `unit/` and `integration/` may hold files of the same name.
-- One test file per module (`gltf.py` -> `unit/test_gltf.py`; add to the existing file if there is one).
+- One test file per module (`thumbs.py` -> `unit/test_thumbs.py`; add to the existing file if there is one).
 
 ## Who owns which files (so parallel branches don't conflict)
 
