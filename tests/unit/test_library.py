@@ -4,9 +4,12 @@ from pathlib import Path
 import pytest
 from shapes import ENTRIES, a_pack, reader
 from sqlalchemy.orm import Session
+from strata_python.clients.taxonomy import Near, Unavailable
+from strata_python.clients.taxonomy_memory import MemoryTaxonomy
 from strata_python.model3d import gltf
 
 from threedee import importer, library, settings
+from threedee.library import MODELS
 
 
 def names(db: Session, *args, **kw) -> list[int]:
@@ -139,3 +142,36 @@ def test_each_look_is_cached_apart(library_db: Session, monkeypatch: pytest.Monk
     assert len(set(paths.values())) == 4
     with open(paths["realistic"], "rb") as f:
         assert f.read() == b"lit"
+
+
+def test_a_name_nothing_is_called_is_matched_by_meaning(library_db: Session, taxonomy: MemoryTaxonomy):
+    carrot = library.find(library_db, "carrot")
+    taxonomy.nearby = [Near(library.detail(library_db, carrot.id).concept_id, "carrot", 0.2, True, True)]
+    (hit,) = library.match(library_db, "orange root")
+    assert (hit.name, hit.model_id, hit.close) == ("carrot", carrot.id, True)
+    with pytest.raises(ValueError, match="Say what"):
+        library.match(library_db, "  ")
+    for m in library.page(library_db, limit=100).items:  # nothing left to give: the thing is not offered
+        if m.name == "carrot":
+            turn_down(library_db, m.id)
+    assert library.match(library_db, "orange root") == []
+    taxonomy.meaning_down = True
+    assert library.match(library_db, "orange root") == []  # words still rank it, and it has no model left
+    taxonomy.nearby = []
+    with pytest.raises(Unavailable):
+        library.match(library_db, "orange root")
+
+
+def test_match_passes_over_a_thing_with_no_model_and_stops_at_the_limit(library_db: Session, taxonomy: MemoryTaxonomy):
+    carrot = library.detail(library_db, library.find(library_db, "carrot").id)
+    apple = taxonomy.ensure_concept("apple").concept
+    bare = MODELS.held(library_db, apple)  # a row with no model
+    others = [m for m in library.page(library_db, limit=100).items if m.name != "carrot"]
+    other = library.detail(library_db, others[0].id)
+    taxonomy.nearby = [
+        Near(bare.ref, "apple", 0.1, True),
+        Near(carrot.concept_id, "carrot", 0.2, True),
+        Near(other.concept_id, other.name, 0.3, True),
+    ]
+    assert [m.name for m in library.match(library_db, "root", limit=1)] == ["carrot"]
+    assert [m.name for m in library.match(library_db, "root", limit=5)] == ["carrot", other.name]
