@@ -27,6 +27,18 @@ describe('Model', () => {
     expect(row('Width, height, depth')).toHaveTextContent('–')
   })
 
+  it('draws it in the look chosen, and offers that picture', async () => {
+    const { user } = openApp('/models/3')
+    const picture = await screen.findByRole('link', { name: 'Download this picture' })
+    expect(picture).toHaveAttribute('href', '/api/models/3/still.png')
+    await user.click(screen.getByRole('radio', { name: 'Flat' }))
+    expect(picture).toHaveAttribute('href', '/api/models/3/still.png?look=flat')
+    expect(document.querySelector('img')).toHaveAttribute('src', '/api/models/3/still.png?look=flat')
+    await user.click(screen.getByRole('radio', { name: 'Realistic' }))
+    expect(picture).toHaveAttribute('href', '/api/models/3/still.png?look=realistic')
+    expect(document.querySelector('img')).toHaveAttribute('src', '/api/models/3/still.png')
+  })
+
   it('approves one that waits', async () => {
     const { user } = openApp('/models/6')
     const approve = await screen.findByRole('button', { name: 'Approve' })

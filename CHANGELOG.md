@@ -4,6 +4,9 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-25
 
+**A look switch on the model page.** Standard, realistic, toon or flat in the viewer, kept in the address, with the picture to download.
+- `web/src/screens/ModelScreen.tsx`, `web/src/api.ts`, `web/tests/integration/ModelScreen.test.tsx`, baselines; `strata-react` 3.7.
+
 **Player and monster downloads get their own names** — both were saved as `<name>-md2.zip`, because the server's filename overrides the page's.
 
 - `src/threedee/server/app.py`: an MD2 zip is named by kind (`-player`, `-monster`, `-model`); `tests/unit/test_export.py`.

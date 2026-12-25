@@ -35,7 +35,17 @@ export const keys = {
 
 /** A model's file and its picture: the bytes behind an id never change, so the browser may keep both. */
 export const glbUrl = (id: number) => api.url(`/api/models/${id}/model.glb`)
-export const stillUrl = (id: number) => api.url(`/api/models/${id}/still.png`)
+export const stillUrl = (id: number, look: Look = 'standard') =>
+  api.url(`/api/models/${id}/still.png${look === 'standard' ? '' : `?look=${look}`}`)
+
+/** The ways a model is drawn, in the viewer and as a picture. The first is the one a page opens on. */
+export const looks = [
+  { value: 'standard', label: 'Standard' },
+  { value: 'realistic', label: 'Realistic' },
+  { value: 'toon', label: 'Toon' },
+  { value: 'flat', label: 'Flat' },
+] as const
+export type Look = (typeof looks)[number]['value']
 
 export type Exported = 'player' | 'monster' | 'obj'
 
