@@ -4,6 +4,13 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-25
 
+**The bicycle in parts, so that it can move.** Asked: try physics and make the bicycle work fully, then keep it.
+
+- **new** `made/motion/bicycle.py`: builds it as seven jointed nodes with `Ride` and `Pedal` clips, draft
+  KHR_physics_rigid_bodies joints and a KHR_interactivity tap. Not imported into the library.
+- **new** `made/motion/bicycle-ride.json`: 16 seconds ridden in Havok, recorded so building needs no physics engine.
+- `made/README.md`: says so.
+
 **A look switch on the model page.** Standard, realistic, toon or flat in the viewer, kept in the address, with the picture to download.
 - `web/src/screens/ModelScreen.tsx`, `web/src/api.ts`, `web/tests/integration/ModelScreen.test.tsx`, baselines; `strata-react` 3.7.
 

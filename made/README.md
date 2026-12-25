@@ -19,6 +19,12 @@ checked against the SHA-1 in `flags.json`, and kept in `made/cache/`.
   there are too many triangles, and with `--sheet` draws each from two sides as the library would. Look at the sheet.
 - A name is the one Etch or the word list uses, exactly.
 
+## Models that move
+
+`motion/bicycle.py OUT.glb` builds the bicycle as jointed parts with a recorded ride (`motion/bicycle-ride.json`), a
+pedalling loop, draft-spec joints and a tap that starts and stops the pedalling. It is not in the library yet, and needs
+a viewer that reads KHR_interactivity for the tap (Babylon.js does).
+
 ## Into the library
 
 ```bash
