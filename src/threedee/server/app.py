@@ -7,7 +7,9 @@ error answers ({detail, payload}) and the web app's pages. This app's own routes
 
     GET  /api/models?q=&category=&pack=&status=&after=&limit=   one page of the library (a Page: items, next)
     GET  /api/models/facets                 counts and packs, for the filters
-    GET  /api/models/{id}                   one model, with its maker, licence and size
+    GET  /api/models/{id}                   one model, with its maker, licence, size and levels of detail
+    GET  /api/models/{id}/candidates        every model of the same thing, to compare
+    GET  /api/compare                       the things with more than one model
     GET  /api/models/{id}/model.glb         its file      (an id always means the same bytes, so both are kept for good)
     GET  /api/models/{id}/still.png?look=   its picture: standard (the thumbnail), toon, flat or realistic
     POST /api/models/{id}/decision {action, note}   approve, reject or reopen it, or prefer it for its name
@@ -19,6 +21,9 @@ For the other apps, by name (404 when there is none, so the caller can use a pic
     GET  /api/v1/models/{name}/model.glb?variant=
     GET  /api/v1/models/{name}/still.png?variant=&look=
     GET  /api/v1/models/{name}/export?variant=&format=&kind=&skin=&height=
+
+A model's file, still and export (here and under /api/v1/) also take `detail=medium` or `low`: a copy with fewer
+triangles (`detail`), for the models that have levels.
 
 Every other path serves the web app (`server/static/index.html` when built with `cd web && npm run build`, else the
 plain stand-in `landing.html`). The routes are typed, so `./threedee openapi` writes `web/openapi.json` and the web
@@ -40,6 +45,7 @@ from strata_python.model3d.export import Options
 from strata_python.model3d.quake2 import Kind
 
 from threedee import __version__, db, export, library, settings, system, thumbs
+from threedee.detail import Level
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(HERE, "static")
@@ -60,8 +66,8 @@ class DecisionIn(BaseModel):
     note: str = ""
 
 
-def _zipped(s: Session, model_id: int, format: str, options: Options) -> Response:
-    out = export.of_model(s, model_id, format, options)
+def _zipped(s: Session, model_id: int, format: str, options: Options, level: Level) -> Response:
+    out = export.of_model(s, model_id, format, options, level)
     name = options.name or export.slug(library.detail(s, model_id).name)
     # The kind, not the format: this name wins over the page's `download`, and a player and a monster must not collide.
     suffix = options.kind if format == "md2" else format
@@ -99,18 +105,26 @@ def create_app() -> FastAPI:
     def get_facets(s: DbSession) -> library.Facets:
         return library.facets(s)
 
+    @app.get("/api/compare")
+    def get_compare(s: DbSession) -> list[library.Contested]:
+        return library.contested(s)
+
+    @app.get("/api/models/{model_id}/candidates")
+    def get_candidates(model_id: int, s: DbSession) -> list[library.Candidate]:
+        return library.candidates(s, model_id)
+
     @app.get("/api/models/{model_id}")
     def get_model(model_id: int, s: DbSession) -> library.ModelDetail:
         return library.detail(s, model_id)
 
     @app.get("/api/models/{model_id}/model.glb", response_class=FileResponse, responses=_binary(GLB))
-    def get_file(model_id: int, s: DbSession) -> FileResponse:
-        path = library.glb_path(library.sha_of(s, model_id))
+    def get_file(model_id: int, s: DbSession, detail: Level = "full") -> FileResponse:
+        path = library.glb_path(library.sha_of(s, model_id), detail)
         return FileResponse(path, media_type=GLB, headers={"Cache-Control": FOREVER})
 
     @app.get("/api/models/{model_id}/still.png", response_class=FileResponse, responses=_binary(PNG))
-    def get_still(model_id: int, s: DbSession, look: thumbs.Look = "standard") -> FileResponse:
-        path = library.still_path(library.sha_of(s, model_id), look)
+    def get_still(model_id: int, s: DbSession, look: thumbs.Look = "standard", detail: Level = "full") -> FileResponse:
+        path = library.still_path(library.sha_of(s, model_id), look, detail)
         return FileResponse(path, media_type=PNG, headers={"Cache-Control": FOREVER})
 
     @app.post("/api/models/{model_id}/decision")
@@ -126,8 +140,9 @@ def create_app() -> FastAPI:
         name: str = "",
         skin: str = "skin",
         height: float | None = None,
+        detail: Level = "full",
     ) -> Response:
-        return _zipped(s, model_id, format, Options(name=name, kind=kind, skin=skin, height=height))
+        return _zipped(s, model_id, format, Options(name=name, kind=kind, skin=skin, height=height), detail)
 
     @app.get("/api/v1/models/{name}/export", response_class=Response, responses=_binary(ZIP))
     def get_named_export(
@@ -138,22 +153,25 @@ def create_app() -> FastAPI:
         kind: Kind = "model",
         skin: str = "skin",
         height: float | None = None,
+        detail: Level = "full",
     ) -> Response:
         m = library.find(s, name, variant)
-        return _zipped(s, m.id, format, Options(name="", kind=kind, skin=skin, height=height))
+        return _zipped(s, m.id, format, Options(name="", kind=kind, skin=skin, height=height), detail)
 
     @app.get("/api/v1/models/{name}/meta")
     def get_named(name: str, s: DbSession, variant: str = "") -> library.ModelDetail:
         return library.find(s, name, variant)
 
     @app.get("/api/v1/models/{name}/model.glb", response_class=FileResponse, responses=_binary(GLB))
-    def get_named_file(name: str, s: DbSession, variant: str = "") -> FileResponse:
-        path = library.glb_path(library.find(s, name, variant).sha256)
+    def get_named_file(name: str, s: DbSession, variant: str = "", detail: Level = "full") -> FileResponse:
+        path = library.glb_path(library.find(s, name, variant).sha256, detail)
         return FileResponse(path, media_type=GLB, headers={"Cache-Control": BY_NAME})
 
     @app.get("/api/v1/models/{name}/still.png", response_class=FileResponse, responses=_binary(PNG))
-    def get_named_still(name: str, s: DbSession, variant: str = "", look: thumbs.Look = "standard") -> FileResponse:
-        path = library.still_path(library.find(s, name, variant).sha256, look)
+    def get_named_still(
+        name: str, s: DbSession, variant: str = "", look: thumbs.Look = "standard", detail: Level = "full"
+    ) -> FileResponse:
+        path = library.still_path(library.find(s, name, variant).sha256, look, detail)
         return FileResponse(path, media_type=PNG, headers={"Cache-Control": BY_NAME})
 
     web.add_web(app, STATIC, LANDING)  # last: its catch-all serves the web app at every other path

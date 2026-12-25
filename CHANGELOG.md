@@ -4,6 +4,13 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-25
 
+**Levels of detail, and candidates side by side.** Asked: export the USDCraft assets at different levels of complexity, with the choice in the UI, and show and compare several candidates for one concept.
+
+- **new** `src/threedee/detail.py`: medium and low copies of a plain model (no textures, skins or vertex colours), made with `manifold3d` when first asked for and kept beside the stills. Parts, joints, physics and movements are unchanged. Over the 50 USDCraft assets: 1,070,000 triangles in full, 201,000 medium, 135,000 low. A shape that is not a closed solid (the bathtub, most of the crutch) is kept as it is.
+- `src/threedee/library.py`, `export.py`, `server/app.py`: `detail=medium|low` on a model's file, still and export (also under `/api/v1/`), `levels` on a model, `GET /api/models/{id}/candidates`, `GET /api/compare`. `pyproject.toml`, `uv.lock`: `manifold3d` is now a server dependency.
+- `web/`: a Detail switch on the model page; **new** `CompareScreen.tsx` (views turn together) and `ContestedScreen.tsx`, a Compare entry in the navigation, and "Compare with N others" in place of the model page's "Other models of" link. Newer strata-react, for `ModelViewer`'s shared view and `ReviewActions quiet`. Mocks, tests, stories, visual routes and baselines.
+- **new** `tests/unit/test_detail.py`; `README.md`.
+
 **A model's movements play on its page.** Asked: motion for the models. `web/package.json` and `web/package-lock.json` take strata-react 3.8.0, whose `ModelViewer` lists a file's animation clips; no app code changes.
 
 **A model kit of our own, and 50 USDCraft-10K assets for review** — Jonathan: take USDCraft's approach, libraries and assets, not its SDK, and have our own agent write models.

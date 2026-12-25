@@ -3,6 +3,23 @@
 // regenerate with `strata-api-types <schema> -o <this file>`; CI runs it with --check.
 
 export interface paths {
+    "/api/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Compare */
+        get: operations["get_compare_api_compare_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -63,6 +80,23 @@ export interface paths {
         };
         /** Get Model */
         get: operations["get_model_api_models__model_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/{model_id}/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Candidates */
+        get: operations["get_candidates_api_models__model_id__candidates_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -246,6 +280,63 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * Candidate
+         * @description One of the models of a thing, with what tells it from the others.
+         */
+        Candidate: {
+            /** Answers */
+            answers: boolean;
+            /** Author */
+            author: string;
+            /** Category */
+            category: string;
+            /** Depth */
+            depth: number;
+            /** Height */
+            height: number;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Pack */
+            pack: string;
+            /** Pack Title */
+            pack_title: string;
+            /** Preferred */
+            preferred: boolean;
+            /** Real Size */
+            real_size: boolean;
+            /** Size Bytes */
+            size_bytes: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "candidate" | "approved" | "rejected" | "superseded";
+            /** Triangles */
+            triangles: number;
+            /** Variant */
+            variant: string;
+            /** Width */
+            width: number;
+        };
+        /**
+         * Contested
+         * @description A thing with more than one model to choose between.
+         */
+        Contested: {
+            /** Category */
+            category: string;
+            /** Ids */
+            ids: number[];
+            /** Models */
+            models: number;
+            /** Name */
+            name: string;
+            /** Waiting */
+            waiting: number;
+        };
         /** DecisionIn */
         DecisionIn: {
             /**
@@ -317,6 +408,21 @@ export interface components {
             detail?: components["schemas"]["ValidationError"][];
         };
         /**
+         * LevelOut
+         * @description One level of detail a model can be had at.
+         */
+        LevelOut: {
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "full" | "medium" | "low";
+            /** Size Bytes */
+            size_bytes: number;
+            /** Triangles */
+            triangles: number;
+        };
+        /**
          * ModelDetail
          * @description One model with where it came from and what is in it.
          */
@@ -342,6 +448,8 @@ export interface components {
             height: number;
             /** Id */
             id: number;
+            /** Levels */
+            levels: components["schemas"]["LevelOut"][];
             /** Licence */
             licence: string;
             /** Meaning */
@@ -490,6 +598,26 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_compare_api_compare_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contested"][];
+                };
+            };
+        };
+    };
     get_health_api_health_get: {
         parameters: {
             query?: never;
@@ -599,6 +727,37 @@ export interface operations {
             };
         };
     };
+    get_candidates_api_models__model_id__candidates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                model_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Candidate"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     post_decision_api_models__model_id__decision_post: {
         parameters: {
             query?: never;
@@ -642,6 +801,7 @@ export interface operations {
                 name?: string;
                 skin?: string;
                 height?: number | null;
+                detail?: "full" | "medium" | "low";
             };
             header?: never;
             path: {
@@ -673,7 +833,9 @@ export interface operations {
     };
     get_file_api_models__model_id__model_glb_get: {
         parameters: {
-            query?: never;
+            query?: {
+                detail?: "full" | "medium" | "low";
+            };
             header?: never;
             path: {
                 model_id: number;
@@ -706,6 +868,7 @@ export interface operations {
         parameters: {
             query?: {
                 look?: "realistic" | "standard" | "toon" | "flat";
+                detail?: "full" | "medium" | "low";
             };
             header?: never;
             path: {
@@ -818,6 +981,7 @@ export interface operations {
                 kind?: "model" | "player" | "monster";
                 skin?: string;
                 height?: number | null;
+                detail?: "full" | "medium" | "low";
             };
             header?: never;
             path: {
@@ -884,6 +1048,7 @@ export interface operations {
         parameters: {
             query?: {
                 variant?: string;
+                detail?: "full" | "medium" | "low";
             };
             header?: never;
             path: {
@@ -918,6 +1083,7 @@ export interface operations {
             query?: {
                 variant?: string;
                 look?: "realistic" | "standard" | "toon" | "flat";
+                detail?: "full" | "medium" | "low";
             };
             header?: never;
             path: {

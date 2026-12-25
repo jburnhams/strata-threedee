@@ -7,7 +7,7 @@
 // state: `server.use(listError)` in a test, `msw.use(listError)` in a story's beforeEach,
 // `states: { error: [listError] }` in the visual config.
 import { delay, HttpResponse, http } from 'msw'
-import type { Action, ModelDetail, ModelPage } from '../api'
+import type { Action, Candidate, Contested, ModelDetail, ModelPage } from '../api'
 import { files } from './files'
 import { facetsOf, type Held, library, longLibrary, systemNearlyFull as nearlyFull, systemStatus } from './fixtures'
 
@@ -31,6 +31,8 @@ export const paths = {
   glb: '/api/models/:id/model.glb',
   still: '/api/models/:id/still.png',
   decision: '/api/models/:id/decision',
+  candidates: '/api/models/:id/candidates',
+  compare: '/api/compare',
 } as const
 
 const refused = (detail: string, status = 400) => HttpResponse.json({ detail }, { status })
@@ -58,6 +60,44 @@ export function modelPage(url: string, models: Held[]): ModelPage {
   }
 }
 
+const open = (models: Held[]) => models.filter(m => m.status !== 'superseded')
+const candidatesOf = (of: Held, models: Held[]): Candidate[] => {
+  const same = open(models).filter(m => m.name === of.name)
+  return (of.status === 'superseded' ? [of, ...same] : same).map(m => ({
+    id: m.id,
+    name: m.name,
+    variant: m.variant,
+    category: m.category,
+    status: m.status,
+    pack: m.pack,
+    preferred: m.preferred,
+    answers: m.answers,
+    triangles: m.triangles,
+    size_bytes: m.size_bytes,
+    width: m.width,
+    height: m.height,
+    depth: m.depth,
+    real_size: m.real_size,
+    author: m.author,
+    pack_title: m.pack_title,
+  }))
+}
+const contested = (models: Held[]): Contested[] => {
+  const things = Map.groupBy(
+    open(models).filter(m => m.status !== 'rejected'),
+    m => m.name,
+  )
+  return [...things]
+    .filter(([, found]) => found.length > 1)
+    .map(([name, found]) => ({
+      name,
+      category: found[0].category,
+      models: found.length,
+      waiting: found.filter(m => m.status === 'candidate').length,
+      ids: found.map(m => m.id),
+    }))
+}
+
 const find = (id: unknown) => mock.models.find(m => m.id === Number(id))
 const missing = (id: unknown) => refused(`There is no model ${String(id)}.`, 404)
 const bytes = (base64: string) => Uint8Array.from(atob(base64), c => c.charCodeAt(0))
@@ -67,6 +107,11 @@ export const handlers = [
   http.get(at(paths.system), () => HttpResponse.json(systemStatus)),
   http.get(at(paths.facets), () => HttpResponse.json(facetsOf(mock.models))), // before :id, which it would match
   http.get(at(paths.models), ({ request }) => HttpResponse.json(modelPage(request.url, mock.models))),
+  http.get(at(paths.compare), () => HttpResponse.json(contested(mock.models))),
+  http.get(at(paths.candidates), ({ params }) => {
+    const m = find(params.id)
+    return m ? HttpResponse.json(candidatesOf(m, mock.models)) : missing(params.id)
+  }),
   http.get(at(paths.model), ({ params }) => {
     const m = find(params.id)
     return m ? HttpResponse.json(answer(m)) : missing(params.id)
