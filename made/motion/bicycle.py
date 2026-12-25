@@ -7,12 +7,12 @@ as seven nodes, each with its pivot at its axle. `bicycle-ride.json` is 16 secon
 headless), world position and quaternion of each part at 30 a second: recorded, so this needs no physics engine.
 Not imported into the library. Needs bpy and numpy, as build.py does.
 
-Joints and mass are written as the draft KHR_physics_rigid_bodies describes them (no viewer reads them yet). Tapping
+Joints and mass are written as the draft KHR_physics_rigid_bodies describes them (no viewer reads them yet). Only the
+wheels have colliders, and no inertia is given: enough to roll it, not for an engine to tip it over realistically. Tapping
 the bicycle starts and stops the pedalling through KHR_interactivity (also unratified)."""
 
 import json
 import math
-import struct
 import sys
 import tempfile
 from pathlib import Path
@@ -20,13 +20,16 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE.parent), str(HERE.parent / "models")]
+sys.path[:0] = [str(HERE.parent), str(HERE.parent / "models"), str(HERE.parents[1] / "src")]
 
 import bpy  # noqa: E402
 import kit  # noqa: E402
 from kit import box, cyl, rod, torus  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 from vehicle_1 import loft  # noqa: E402
+
+from threedee import gltf  # noqa: E402
+from threedee.real import PHYSICS, SHAPES  # noqa: E402
 
 TYRE, GREY, DARK, LIGHT, TEAL = "#2b2b2b", "#9a9a9a", "#454545", "#cfcfcf", "#3f98a6"
 R = 0.34
@@ -52,7 +55,6 @@ PARENT = {
     "pedal_l": "crank",
 }
 MASS = {"frame": 8, "fork": 2.5, "front_wheel": 1.6, "rear_wheel": 1.9, "crank": 1, "pedal_r": 0.2, "pedal_l": 0.2}
-SHAPES, PHYSICS = "KHR_implicit_shapes", "KHR_physics_rigid_bodies"
 INTERACTIVITY, SELECT = "KHR_interactivity", "KHR_node_selectability"
 
 
@@ -169,9 +171,8 @@ class Glb:
     """Just enough of a GLB to add accessors, nodes and extensions to the one Blender wrote."""
 
     def __init__(self, data):
-        length = struct.unpack_from("<I", data, 12)[0]
-        self.doc = json.loads(data[20 : 20 + length])
-        self.bin = bytearray(data[28 + length :])
+        self.doc, binary = gltf.split_glb(data)
+        self.bin = bytearray(binary)
         self.node = {n["name"]: i for i, n in enumerate(self.doc["nodes"])}
 
     def accessor(self, values, kind, bounds=False):
@@ -204,13 +205,7 @@ class Glb:
 
     def bytes(self):
         self.doc["buffers"][0]["byteLength"] = len(self.bin)
-        text = json.dumps(self.doc, separators=(",", ":")).encode()
-        text += b" " * (-len(text) % 4)
-        data = bytes(self.bin) + b"\0" * (-len(self.bin) % 4)
-        head = struct.pack("<III", 0x46546C67, 2, 28 + len(text) + len(data))
-        return (
-            head + struct.pack("<II", len(text), 0x4E4F534A) + text + struct.pack("<II", len(data), 0x004E4942) + data
-        )
+        return gltf.join_glb(self.doc, bytes(self.bin))
 
 
 def ride(glb):
