@@ -23,6 +23,10 @@ For the other apps, by name (404 when there is none, so the caller can use a pic
     GET  /api/v1/models/{name}/still.png?variant=&look=
     GET  /api/v1/models/{name}/export?variant=&format=&kind=&skin=&height=
 
+For a name nothing is called (200, and [] when nothing with a model is near):
+
+    GET  /api/v1/match?name=&limit=              things with a model nearest a name (strata-taxonomy); [] when none
+
 A model's file, still and export (here and under /api/v1/) also take `detail=full`, `medium` or `low`, the lighter two
 being copies with fewer triangles (`detail`) for the models that have levels. With none asked for, a file is sent medium
 (it is for a web viewer), and a still or an export is made from the full model.
@@ -198,6 +202,14 @@ def create_app() -> FastAPI:
     def still(sha256: str, look: thumbs.Look, size: int | None, detail: Level, cache: str) -> FileResponse:
         path = library.still_path(sha256, look, size, detail)
         return FileResponse(path, media_type=PNG, headers={"Cache-Control": cache})
+
+    @app.get("/api/v1/match")
+    def get_match(
+        s: DbSession,
+        name: Annotated[str, Query(max_length=120)],
+        limit: Annotated[int, Query(ge=1, le=20)] = 5,
+    ) -> list[library.Match]:
+        return library.match(s, name, limit)
 
     @app.get("/api/v1/concepts/{concept_id}/meta")
     def get_concept_meta(concept_id: int, s: DbSession, variant: str = "") -> library.ModelDetail:

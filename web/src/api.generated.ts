@@ -327,6 +327,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Match */
+        get: operations["get_match_api_v1_match_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/models/{name}/export": {
         parameters: {
             query?: never;
@@ -540,6 +557,25 @@ export interface components {
             size_bytes: number;
             /** Triangles */
             triangles: number;
+        };
+        /**
+         * Match
+         * @description A thing near a name in meaning. `distance` is cosine distance (0 the same, up to 2); `close` is strata-taxonomy's
+         *     word on whether it is near enough to count; `model_id` is the model a request for its name would be given.
+         */
+        Match: {
+            /** Category */
+            category: string;
+            /** Close */
+            close: boolean;
+            /** Concept Id */
+            concept_id: number;
+            /** Distance */
+            distance: number | null;
+            /** Model Id */
+            model_id: number;
+            /** Name */
+            name: string;
         };
         /**
          * ModelDetail
@@ -1337,6 +1373,38 @@ export interface operations {
                 };
                 content: {
                     "image/png": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_match_api_v1_match_get: {
+        parameters: {
+            query: {
+                name: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Match"][];
                 };
             };
             /** @description Validation Error */

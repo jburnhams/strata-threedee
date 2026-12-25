@@ -10,6 +10,10 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `web/`: viewers load medium; the model page has "Detail" (what is shown) and "Detail to take" (downloads, exports and the path for other apps, full unless chosen).
 - `README.md`, `tests/unit/test_detail.py`, `web/tests/integration/ModelScreen.test.tsx`.
 
+**Find a model by meaning.** Asked: strata-taxonomy should own the understanding of a request, and every app use it.
+
+- `library.py`, `server/app.py`: `GET /api/v1/match` gives the things with a model here nearest to a name, as strata-taxonomy judges it.
+
 **A lower level of detail never has more triangles.** On the jointed door, low had 5,066 triangles and medium 1,854.
 
 - `src/threedee/detail.py`: the coarser simplify could collapse a small shape to nothing, so it was kept in full; low now also considers medium's result. A lighter shape, and a level's whole file, is now kept only when it is fewer bytes, since splitting creases can make fewer triangles a larger file. Indices are two bytes where they reach. `VERSION` 3, so cached copies are made again.
