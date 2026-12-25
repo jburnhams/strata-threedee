@@ -16,7 +16,7 @@ from modelkit import (
     cylinder,
     difference,
     extrude,
-    from_cadquery,
+    hull,
     intersection,
     lathe,
     sphere,
@@ -28,7 +28,7 @@ from modelkit.__main__ import run
 from modelkit.glb import export
 from modelkit.lite import lighten
 from modelkit.look import View, picture, sheet
-from modelkit.testing import Tests, built_in
+from modelkit.testing import Tests, built_in, clumps
 
 WOOD = Material("wood", (0.6, 0.4, 0.2))
 CHEST = """
@@ -121,8 +121,6 @@ def test_joints_are_a_tree_with_sound_limits():
 
 
 def test_every_shape_is_a_mesh():
-    import cadquery
-
     cup = difference(cylinder(0.05, 0.1), cylinder(0.04, 0.1))
     meshes = [
         sphere(0.1),
@@ -134,9 +132,13 @@ def test_every_shape_is_a_mesh():
         union(box((1, 1, 1)), sphere(0.6)),
         intersection(box((1, 1, 1)), sphere(0.6)),
         cup,
-        from_cadquery(cadquery.Workplane().box(0.1, 0.1, 0.1).edges().fillet(0.01)),
+        hull([(0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1)]),
     ]
     assert all(len(m.faces) for m in meshes)
+
+
+def test_a_shape_wholly_inside_a_solid_one_touches_it():
+    assert len(clumps([box((1, 1, 1)), box((0.2, 0.2, 0.2))])) == 1
 
 
 def test_a_lighter_copy_has_fewer_triangles_and_the_same_size():

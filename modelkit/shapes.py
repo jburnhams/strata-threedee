@@ -11,6 +11,12 @@ Mesh = trimesh.Trimesh
 Vec = tuple[float, float, float]
 
 
+def hull(points: Any) -> Mesh:
+    """The convex hull of the points, by manifold3d: trimesh's own needs scipy."""
+    solid = manifold3d.Manifold.hull_points(np.asarray(points, dtype=np.float64)).to_mesh()
+    return trimesh.Trimesh(np.asarray(solid.vert_properties)[:, :3], np.asarray(solid.tri_verts))
+
+
 def box(size: Vec, bevel: float = 0.0) -> Mesh:
     """A box of full extents `size`; `bevel` rounds its edges by that radius."""
     if bevel <= 0:
@@ -19,7 +25,7 @@ def box(size: Vec, bevel: float = 0.0) -> Mesh:
     corner = trimesh.creation.icosphere(subdivisions=2, radius=r).vertices
     half = np.array(size) / 2 - r
     signs = np.array([(x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)])
-    return trimesh.PointCloud(np.concatenate([corner + s * half for s in signs])).convex_hull
+    return hull(np.concatenate([corner + s * half for s in signs]))
 
 
 def cylinder(radius: float, length: float, sections: int = 32) -> Mesh:
@@ -100,13 +106,6 @@ def difference(base: Mesh, *cuts: Mesh) -> Mesh:
 
 def intersection(a: Mesh, b: Mesh) -> Mesh:
     return _from_manifold(_to_manifold(a) ^ _to_manifold(b))
-
-
-def from_cadquery(shape: Any, tolerance: float = 0.0005) -> Mesh:
-    """A CadQuery Workplane or Shape, meshed: fillets, shells and lofts come from there."""
-    solid = shape.val() if hasattr(shape, "val") else shape
-    points, faces = solid.tessellate(tolerance, 0.2)
-    return trimesh.Trimesh([p.toTuple() for p in points], faces, process=True)
 
 
 def place(mesh: Mesh, at: Vec = (0, 0, 0), rpy: Vec = (0, 0, 0)) -> Mesh:

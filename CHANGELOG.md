@@ -4,6 +4,12 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-25
 
+**The model kit runs in eryx.** Asked: rather than a second sandbox in strata-agent, build the kit's packages for eryx (WebAssembly), which has no scipy, bz2 or OpenCascade.
+
+- `modelkit/__init__.py`, `modelkit/shapes.py`: **CadQuery and `from_cadquery` are gone**; new `hull(points)` (manifold3d) in their place, and a stand-in `bz2` where there is none, so networkx imports.
+- `modelkit/testing.py`: whether a mesh is convex (and so checked as a solid) is worked out without scipy; the checks are otherwise unchanged.
+- `pyproject.toml`, `uv.lock`: `cadquery` and `scipy` out of the `kit` group. `modelkit/README.md`, `tests/unit/test_modelkit.py`.
+
 **A vehicle can be ridden on its page.** Asked: make the bicycle work fully, and play it in the browser.
 
 - `src/threedee/library.py`: `ModelDetail.vehicle`, the kind of vehicle the model's own file declares; `web/openapi.json`, `web/src/api.generated.ts`.

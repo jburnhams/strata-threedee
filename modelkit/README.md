@@ -46,7 +46,7 @@ def tests(t):
 
 - Shapes: `box(size, bevel)`, `cylinder(radius, length)`, `sphere`, `capsule`, `torus`, `tube(points, radius)`,
   `lathe([(radius, z), ...])`, `extrude(outline, height)`, `union`, `difference`, `intersection`,
-  `from_cadquery(workplane)`. `part.add(mesh, material, at=, rpy=, name=)`.
+  `hull(points)`. `part.add(mesh, material, at=, rpy=, name=)`.
 - Joints: `hinge` and `slide` (limits, 0 is rest), `spin`, `fixed`. A tree: one parent each.
 - Tests: `t.check(name, ok, details)`, `t.pose(joint=value)`, `t.bounds(part)`, `t.distance(a, b)`,
   `t.allow_overlap(a, b, reason)`, `t.allow_loose(part, reason)`.
