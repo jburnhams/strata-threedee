@@ -106,3 +106,38 @@ def test_a_pack_name_takes_the_place_of_one_the_taxonomy_gave(library_db: Sessio
     assert (r.added, r.skipped) == (1, [])
     # Its own thing, with the name the carrot had been given.
     assert [library.find(library_db, n).name for n in ("automobile", "bunny snack")] == ["automobile", "automobile"]
+
+
+def test_what_there_is_no_model_of(
+    stocked: object, live_app: Live, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+):
+    service = _Service(carrot=_found("carrot-n"), car=_found("car-n"))
+    app = service.app()
+
+    def item(word: str, meaning: str, group: str) -> dict[str, object]:
+        return {"id": word, "label": word, "meaning": meaning, "relation": "exact", "fields": {"group": group}}
+
+    @app.get("/api/v1/lists/key-concepts")
+    def wanted() -> dict[str, object]:
+        items = [
+            item("automobile", "car-n", "transport"),  # the car, by what it means
+            item("carrot", "orange-n", "materials"),  # another thing with the carrot's name
+            item("kite", "kite-n", "toys"),
+            item("run", "run-v", "actions"),  # nothing a model could show
+        ]
+        return {"name": "key-concepts", "version": "v1", "items": items, "meanings": {}}
+
+    with live_app(app) as url:
+        monkeypatch.setenv("STRATA_TAXONOMY_URL", url)
+        assert cli.main(["taxonomy", "load"]) == 0
+        capsys.readouterr()
+        assert cli.main(["taxonomy", "missing"]) == 0
+        assert capsys.readouterr().out.splitlines() == [
+            "2 of 3 key things have no approved model",
+            "  materials (1): carrot",
+            "  toys (1): kite",
+        ]
+        assert cli.main(["taxonomy", "missing", "--group", "transport"]) == 0
+        assert capsys.readouterr().out == "0 of 1 key things have no approved model\n"
+    with pytest.raises(SystemExit, match="did not give the list"):
+        cli.main(["taxonomy", "missing"])

@@ -1,5 +1,6 @@
 """Command line. From strata-python: `doctor`, `set`, `serve` and `openapi`. The app's own: `packs` lists the packs that
-can be imported, `import` brings them in, `search` and `get` find models, `taxonomy load` ties their names to the words the other apps use."""
+can be imported, `import` brings them in, `search` and `get` find models, `taxonomy load` ties their names to the words the other apps use, `taxonomy missing` lists what
+there is no model of."""
 
 import argparse
 import json
@@ -72,6 +73,23 @@ def cmd_taxonomy_load(_args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_taxonomy_missing(args: argparse.Namespace) -> int:
+    client = TaxonomyClient(app="threedee")
+    try:
+        wanted = client.word_list(taxonomy.KEY_CONCEPTS)
+    except (Unavailable, Rejected) as e:
+        sys.exit(f"strata-taxonomy at {client.url()} did not give the list: {e}")
+    with db.session() as s:
+        n, gaps = taxonomy.missing(s, wanted, args.group)
+    print(f"{len(gaps)} of {n} key things have no approved model")
+    groups: dict[str, list[str]] = {}
+    for i in gaps:
+        groups.setdefault(i.fields.get("group", "other"), []).append(i.label)
+    for group, words in groups.items():
+        print(f"  {group} ({len(words)}): {', '.join(words)}")
+    return 0
+
+
 def cmd_search(args: argparse.Namespace) -> int:
     with db.session() as s:
         found = library.page(s, " ".join(args.words), limit=args.limit)
@@ -108,6 +126,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     tsub = t.add_subparsers(dest="taxonomy_cmd", required=True)
     tl = tsub.add_parser("load", help="take each thing's meaning and other names from strata-taxonomy")
     tl.set_defaults(fn=cmd_taxonomy_load)
+    tm = tsub.add_parser("missing", help="what strata-taxonomy says a library should show, and no approved model does")
+    tm.add_argument("--group", action="append", default=[], help="only this group, such as food or home (repeatable)")
+    tm.set_defaults(fn=cmd_taxonomy_missing)
     f = sub.add_parser("search", help="find approved models by words")
     f.add_argument("words", nargs="*")
     f.add_argument("--limit", type=int, default=60)
