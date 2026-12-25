@@ -25,7 +25,11 @@ from threedee.library import MODELS
 from threedee.models import TAXONOMY, Alias, Concept, Model, Pack
 
 LICENCES = frozenset({"CC0-1.0", "CC-BY-4.0"})  # what the library takes: free to change, sell and pass on
-Name = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9 '-]*$", max_length=120)]
+# Names are the ones Etch and the word lists use ("flag:france", "piñata"), so only what would break a URL
+# or a query is refused.
+Name = Annotated[
+    str, Field(pattern=r"^[^\sA-Z/?#%\\.\x00-\x1f](?:[^A-Z/?#%\\\x00-\x1f]*[^\sA-Z/?#%\\\x00-\x1f])?$", max_length=120)
+]
 
 
 class _Strict(BaseModel):
@@ -50,9 +54,9 @@ class Manifest(_Strict):
     author: str
     licence: str
     home: str
-    repo: str
-    revision: str = Field(pattern=r"^[0-9a-f]{40}$")  # a commit, never a branch: the same import gives the same files
-    folder: str
+    repo: str = ""  # none for a pack built here (made/), which is only read from a folder
+    revision: str = Field(default="", pattern=r"^([0-9a-f]{40})?$")  # a commit, never a branch: same import, same files
+    folder: str = ""
     ext: str
     real_size: bool = (
         False  # said only of a pack whose sizes were checked: most are made to look right together, not to scale
@@ -76,6 +80,8 @@ def packs() -> dict[str, Manifest]:
 
 def from_github(m: Manifest, base: str = "https://raw.githubusercontent.com") -> gltf.Read:
     """Reads the pack's files from GitHub at its revision. Files are kept for the import: a pack shares one texture."""
+    if not m.repo:
+        raise ValueError(f"{m.title} is not on GitHub: build it (made/README.md) and import it with --folder.")
     http = Http(f"strata-threedee/{__version__}", min_interval=0.02)
     kept: dict[str, bytes] = {}
 
@@ -135,7 +141,8 @@ def load(db: Session, slug: str, m: Manifest, read: gltf.Read) -> ImportResult:
                 sha256=sha,
                 tags=parse_tags([e.variant]),
                 author=e.author or m.author,
-                source=e.source or f"https://github.com/{m.repo}/blob/{m.revision}/{m.folder}/{e.file}{m.ext}",
+                source=e.source
+                or (f"https://github.com/{m.repo}/blob/{m.revision}/{m.folder}/{e.file}{m.ext}" if m.repo else m.home),
                 # New bytes of a model somebody turned down deserve a look, not a pass.
                 status="candidate" if turned_down else "approved",
                 preferred=inherits and not turned_down,

@@ -16,6 +16,8 @@ Apps such as Flashtap and Etch need simple 3D objects by name: to turn round on 
 
 `importer.load` reads a manifest (`packs/*.toml`), fetches each file at the pinned commit, packs it, measures it, and files it. Packs in the repository were looked through by a person first, so their models start approved. Run again, the same bytes change nothing. New bytes for the same file make a new model and supersede the old, whose id keeps answering with the old bytes; if the old one had been rejected, the new one waits as a candidate. Only CC0-1.0 and CC-BY-4.0 are accepted.
 
+Our own models are the pack `made`, with no repository: it is read from a folder built by the scripts in `made/` ([made/README.md](../made/README.md)).
+
 To add a pack: write the TOML with a commit, a licence and the plain names, import it into a scratch home (`THREEDEE_HOME=...`), look at every still, drop what cannot be recognised, then commit the TOML.
 
 ## Pictures

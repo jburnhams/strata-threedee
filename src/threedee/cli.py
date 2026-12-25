@@ -38,7 +38,8 @@ def cmd_packs(_args: argparse.Namespace) -> int:
 
 def cmd_import(args: argparse.Namespace) -> int:
     known = importer.packs()
-    chosen: list[str] = args.pack or list(known)
+    # With none named: every pack that can be fetched (one built here needs its build folder).
+    chosen: list[str] = args.pack or [slug for slug, m in known.items() if m.repo]
     unknown = [slug for slug in chosen if slug not in known]
     if unknown:
         sys.exit(f"There is no pack {unknown[0]!r}; the packs are {', '.join(known)}.")

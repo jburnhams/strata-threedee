@@ -11,7 +11,7 @@ from threedee.models import Model
 
 def test_the_packs_in_the_repository_are_whole():
     packs = importer.packs()
-    assert set(packs) == {"kaykit-city", "kaykit-furniture", "kaykit-restaurant", "low-poly"}
+    assert set(packs) == {"kaykit-city", "kaykit-furniture", "kaykit-restaurant", "low-poly", "made"}
     meant: dict[str, str] = {}
     for m in packs.values():
         assert m.licence in importer.LICENCES
@@ -109,6 +109,14 @@ def test_a_file_github_does_not_have_is_skipped(http_server, db_session: Session
     r = importer.load(db_session, "shapes", m, importer.from_github(m, http_server.url))
     assert r.added == 0
     assert "404" in r.skipped[0]
+
+
+def test_a_pack_built_here_takes_etch_names_and_is_only_read_from_a_folder(db_session: Session):
+    m = a_pack(models=[ENTRIES[0].model_copy(update={"name": "flag:são tomé"})], repo="", revision="", folder="")
+    with pytest.raises(ValueError, match="--folder"):
+        importer.from_github(m)
+    r = importer.load(db_session, "made", m, reader())
+    assert (r.added, r.skipped) == (1, [])
 
 
 def test_a_checkout_is_read_and_never_left(tmp_path):

@@ -1,0 +1,33 @@
+# Our own models
+
+Simple low-poly models built by script with Blender's `bpy`, one function per thing, released as CC0-1.0. They fill what
+the openly licensed packs do not have, so that everything Etch has a picture of, and the words of strata-taxonomy's
+`key-concepts` list, have a model. No model file is in git: the scripts are the source.
+
+```bash
+uv venv --python 3.13 venv                     # bpy's wheels need exactly 3.13
+uv pip install --python venv/bin/python bpy==5.3.1 numpy pillow
+venv/bin/python made/build.py --out build/     # every model, from the repository root
+venv/bin/python made/build.py food_1 --only "red apple" --out build/ --sheet sheet.png
+```
+
+Flags also need `rsvg-convert` (librsvg) on the path; each public-domain flag file is fetched once from Wikimedia Commons,
+checked against the SHA-1 in `flags.json`, and kept in `made/cache/`.
+
+- `kit.py`: the shapes models are made of. `models/*.py`: the models, grouped by theme (`kc_*`: the key-concept words).
+- `build.py` stands each model on the floor, warns where parts do not touch (rain, confetti and pairs do on purpose) or
+  there are too many triangles, and with `--sheet` draws each from two sides as the library would. Look at the sheet.
+- A name is the one Etch or the word list uses, exactly.
+
+## Into the library
+
+```bash
+uv run python made/manifest.py build/   # rewrites src/threedee/packs/made.toml after models change
+uv run threedee import made --folder build/
+```
+
+## Not yet done
+
+- No model: oman's flag (not public domain), the list's "describing" words (tall, wet, angry), uncle and aunt (nothing
+  tells them apart), shoulder, knee, wrist, elbow, ankle, chin, forehead, cheek, eyebrow, eyelid and skin (each alone
+  reads as something else), and ceiling.
