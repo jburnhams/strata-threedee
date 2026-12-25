@@ -203,7 +203,11 @@ def _played(sha256: str) -> tuple[bool, str]:
         doc = gltf.split_glb(Path(glb_path(sha256)).read_bytes())[0]
     except (OSError, gltf.ModelError, LookupError):
         return False, ""  # no file: nothing to play with, and the page still opens
-    physics = any("motion" in n.get("extensions", {}).get("KHR_physics_rigid_bodies", {}) for n in doc.get("nodes", []))
+    try:
+        nodes = doc.get("nodes", [])
+        physics = any("motion" in n.get("extensions", {}).get("KHR_physics_rigid_bodies", {}) for n in nodes)
+    except (AttributeError, TypeError):
+        return False, ""  # not shaped as glTF: nothing to play with, and the page still opens
     try:
         return physics, str(doc["scenes"][0]["extras"]["strata"]["vehicle"]["kind"])
     except (LookupError, TypeError):
