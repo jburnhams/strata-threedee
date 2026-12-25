@@ -4,6 +4,8 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-25
 
+**A model's movements play on its page.** Asked: motion for the models. `web/package.json` and `web/package-lock.json` take strata-react 3.8.0, whose `ModelViewer` lists a file's animation clips; no app code changes.
+
 **A model kit of our own, and 50 USDCraft-10K assets for review** — Jonathan: take USDCraft's approach, libraries and assets, not its SDK, and have our own agent write models.
 
 - **new** `modelkit/` (`README.md`, `model.py`, `shapes.py`, `testing.py`, `glb.py`, `lite.py`, `look.py`, `examples/`, `__main__.py`): a model as a Python program, built, checked and written to a GLB with mass, convex hull colliders, joints, a `move` clip and a `vehicle` record for a player; `lite.glb` is a simplified copy for a browser.
