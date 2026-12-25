@@ -48,9 +48,9 @@ def main(build: Path, categories: Path | None = None) -> None:
         kind = "flag" if name.startswith("flag:") else category.get(name, "object")
         kind = re.sub(r"[^a-z0-9]+", " ", kind.lower()).strip()
         entry = {"name": name, "file": slug, "category": kind} | ({"variant": m["variant"]} if m["variant"] else {})
-        pairs = ", ".join(f"{k} = {json.dumps(v, ensure_ascii=False)}" for k, v in entry.items())
         if name.startswith("flag:"):
             entry["aliases"] = [f"flag of {name.removeprefix('flag:')}"]
+        pairs = ", ".join(f"{k} = {json.dumps(v, ensure_ascii=False)}" for k, v in entry.items())
         lines.append(f"    {{ {pairs} }},\n")
     (PACKS / "made.toml").write_text(HEAD + "".join(lines) + "]\n", "utf-8")
     print(f"{len(lines)} models listed")
