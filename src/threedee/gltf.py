@@ -209,6 +209,8 @@ class Glb:
             node = nodes[index]
             world[index] = parent @ _matrix(node)
             todo += [(c, world[index]) for c in node.get("children", [])]
+        if not scenes and len(world) < len(nodes):  # a node no parentless one leads to is in a loop
+            raise ModelError("The model's parts refer to each other in a loop.")
         for index, place in world.items():
             node = nodes[index]
             if "mesh" not in node:

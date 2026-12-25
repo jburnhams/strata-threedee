@@ -146,3 +146,11 @@ def test_every_set_of_joint_weights_counts():
     doc["skins"][0]["joints"].append(len(doc["nodes"]) - 1)
     doc["buffers"] = [{"byteLength": len(binary) + len(extra)}]
     assert gltf.Glb(gltf.join_glb(doc, binary + extra)).size == pytest.approx((3, 3, 3))  # half of 2, half of 4
+
+
+def test_a_file_with_no_scene_and_a_loop_says_so():
+    doc, binary = gltf.split_glb(glb())
+    del doc["scenes"], doc["scene"]
+    doc["nodes"] += [{"children": [2]}, {"children": [1]}]
+    with pytest.raises(gltf.ModelError, match="loop"):
+        gltf.Glb(gltf.join_glb(doc, binary))
