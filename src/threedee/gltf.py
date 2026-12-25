@@ -14,7 +14,7 @@ import math
 import struct
 import urllib.parse
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, cast
 
 import numpy as np
@@ -98,7 +98,7 @@ def _resource(uri: str, read: Read) -> bytes:
     parts = urllib.parse.urlsplit(uri)
     path = urllib.parse.unquote(parts.path)
     # A model is data from elsewhere: it may name a file beside it, never another host or a folder above.
-    if parts.scheme or parts.netloc or path.startswith("/") or "\\" in path or ".." in path.split("/"):
+    if parts.scheme or parts.netloc or "://" in path or path.startswith("/") or "\\" in path or ".." in path.split("/"):
         raise ModelError(f"The model refers to {uri!r}, which is not a file beside it.")
     return read(path)
 
@@ -197,21 +197,51 @@ class Glb:
         nodes: list[Json] = self.doc.get("nodes", [])
         scenes: list[Json] = self.doc.get("scenes", [])
         chosen: int = self.doc.get("scene", 0)
-        roots: list[int] = scenes[chosen].get("nodes", []) if scenes else list(range(len(nodes)))
+        children = {c for n in nodes for c in n.get("children", [])}
+        parentless = [i for i in range(len(nodes)) if i not in children]
+        roots: list[int] = scenes[chosen].get("nodes", []) if scenes else parentless
         todo: list[tuple[int, Floats]] = [(r, np.eye(4)) for r in roots]
-        seen: set[int] = set()
+        world: dict[int, Floats] = {}
         while todo:
             index, parent = todo.pop()
-            if index in seen:  # a node has one parent in glTF; a loop here would never end
+            if index in world:  # a node has one parent in glTF; a loop here would never end
                 raise ModelError("The model's parts refer to each other in a loop.")
-            seen.add(index)
             node = nodes[index]
-            place = parent @ _matrix(node)
-            todo += [(c, place) for c in node.get("children", [])]
-            if "mesh" in node:
-                for p in self.doc["meshes"][node["mesh"]]["primitives"]:
-                    if p.get("mode", TRIANGLES) == TRIANGLES:  # lines and points carry no surface
-                        yield self._surface(p, place)
+            world[index] = parent @ _matrix(node)
+            todo += [(c, world[index]) for c in node.get("children", [])]
+        if not scenes and len(world) < len(nodes):  # a node no parentless one leads to is in a loop
+            raise ModelError("The model's parts refer to each other in a loop.")
+        for index, place in world.items():
+            node = nodes[index]
+            if "mesh" not in node:
+                continue
+            # A rigged mesh is drawn where its joints put it, and its own node's place is ignored (glTF 2.0, "Skins").
+            joints = self._joints(node["skin"], world) if "skin" in node else None
+            for p in self.doc["meshes"][node["mesh"]]["primitives"]:
+                if p.get("mode", TRIANGLES) == TRIANGLES:  # lines and points carry no surface
+                    yield self._surface(p, place) if joints is None else self._skinned(p, joints)
+
+    def _joints(self, index: int, world: dict[int, Floats]) -> Floats:
+        """Each joint's matrix in the pose the file stores (n, 4, 4)."""
+        skin = self.doc["skins"][index]
+        joints: list[int] = skin["joints"]
+        if "inverseBindMatrices" in skin:
+            inverse = self._accessor(skin["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1)
+        else:
+            inverse = np.broadcast_to(np.eye(4), (len(joints), 4, 4))
+        return np.stack([world[j] @ inverse[i] for i, j in enumerate(joints)])
+
+    def _skinned(self, p: Json, joints: Floats) -> Surface:
+        attributes = p["attributes"]
+        sets = sorted(k.removeprefix("JOINTS_") for k in attributes if k.startswith("JOINTS_"))  # four joints each
+        which = np.hstack([self._accessor(attributes[f"JOINTS_{n}"]) for n in sets]).astype(np.int64)
+        weights = np.hstack([self._accessor(attributes[f"WEIGHTS_{n}"]) for n in sets])
+        weights = weights / np.maximum(weights.sum(axis=1, keepdims=True), 1e-12)
+        blend = np.einsum("nk,nkij->nij", weights, joints[which])
+        local = self._accessor(attributes["POSITION"])
+        points = np.einsum("nij,nj->ni", blend[:, :3, :3], local) + blend[:, :3, 3]
+        flat = self._surface(p, np.eye(4))
+        return replace(flat, points=points)
 
     def _surface(self, p: Json, place: Floats) -> Surface:
         attributes = p["attributes"]
@@ -244,12 +274,19 @@ class Glb:
         return sum(len(s.faces) for s in self.surfaces)
 
     @property
-    def size(self) -> tuple[float, float, float]:
-        """Width, height and depth in the file's units, which glTF says are metres."""
+    def bounds(self) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
+        """The lowest and highest corner of what is drawn."""
         low = np.min([s.points[s.faces].reshape(-1, 3).min(axis=0) for s in self.surfaces if len(s.faces)], axis=0)
         high = np.max([s.points[s.faces].reshape(-1, 3).max(axis=0) for s in self.surfaces if len(s.faces)], axis=0)
-        x, y, z = (float(v) for v in high - low)
-        return x, y, z
+        a, b, c = (float(v) for v in low)
+        x, y, z = (float(v) for v in high)
+        return (a, b, c), (x, y, z)
+
+    @property
+    def size(self) -> tuple[float, float, float]:
+        """Width, height and depth in the file's units, which glTF says are metres."""
+        (a, b, c), (x, y, z) = self.bounds
+        return x - a, y - b, z - c
 
     @property
     def animations(self) -> int:

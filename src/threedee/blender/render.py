@@ -15,10 +15,16 @@ size = int(sys.argv[3])
 fx, fy, fz, margin, fov = (float(a) for a in sys.argv[4:9])
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.ops.import_scene.gltf(filepath=source)
+bpy.ops.import_scene.gltf(filepath=source, disable_bone_shape=True)  # else a rig comes with a ball to draw
 scene = bpy.context.scene
 bpy.context.view_layer.update()
-points = [o.matrix_world @ v.co for o in scene.objects if o.type == "MESH" for v in o.data.vertices]
+# Where the parts are drawn, so a rigged model is measured in the pose its joints give it.
+posed = bpy.context.evaluated_depsgraph_get()
+points = [
+    o.matrix_world @ v.co
+    for o in (x.evaluated_get(posed) for x in scene.objects if x.type == "MESH")
+    for v in o.data.vertices
+]
 low = Vector(tuple(min(p[i] for p in points) for i in range(3)))
 high = Vector(tuple(max(p[i] for p in points) for i in range(3)))
 middle = (low + high) / 2

@@ -18,7 +18,7 @@ The words are [strata-taxonomy](https://github.com/jburnhams/strata-taxonomy)'s:
 `threedee picture NAME --look flat -o name.png` draws one. `realistic` is path traced by Blender, which the app does not install: set `THREEDEE_BLENDER_PYTHON` to a Python that has `bpy` ([made/README.md](made/README.md) makes one).
 `threedee taxonomy missing` lists the key things there is no model of.
 
-`threedee import SLUG --folder DIR` reads a pack from a checkout instead. `threedee packs` lists the packs and `threedee search chopped carrot` looks through what was imported.
+A model with its own `url` in a pack is fetched from there even with `--folder`, and one with no size in `sizes.txt` goes in as it is. Every import writes each sized model to its real size with draft glTF physics ([docs/overview.md](docs/overview.md)), so a new model in a pack needs a line in `sizes.txt`. `threedee import SLUG --folder DIR` reads a pack from a checkout instead. `threedee packs` lists the packs and `threedee search chopped carrot` looks through what was imported.
 
 ## For another app
 
