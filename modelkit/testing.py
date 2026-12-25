@@ -25,9 +25,17 @@ def _convex(mesh: trimesh.Trimesh) -> bool:
     )
 
 
+_SOLIDS: dict[int, object] = {}
+
+
 class _Meshes(CollisionManager):
     def _get_fcl_obj(self, mesh: trimesh.Trimesh) -> object:
-        return mesh_to_convex(mesh) if _convex(mesh) else mesh_to_BVH(mesh)
+        # The checks ask about the same shape hundreds of times, and building its tree costs far more than the question.
+        key = hash(mesh)  # of its vertices and faces
+        found = _SOLIDS.get(key)
+        if found is None:
+            found = _SOLIDS[key] = mesh_to_convex(mesh) if _convex(mesh) else mesh_to_BVH(mesh)
+        return found
 
 
 TOUCH = 0.002  # closer than this is touching

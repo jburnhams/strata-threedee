@@ -31,6 +31,8 @@ The words are [strata-taxonomy](https://github.com/jburnhams/strata-taxonomy)'s:
 `threedee picture NAME --look flat -o name.png` draws one. `realistic` is path traced by Blender, which the app does not install: set `THREEDEE_BLENDER_PYTHON` to a Python that has `bpy` ([made/README.md](made/README.md) makes one).
 `threedee taxonomy missing` lists the key things there is no model of.
 
+The `movers` pack, moving objects our own agent wrote as kit programs ([movers/](movers/)), is built the same way and waits for review: `uv run python movers/build.py build/movers`, then `uv run threedee import movers --folder build/movers` (it needs the `kit` dependency group).
+
 The `usdcraft` pack is built first, from the files `assets/picks.toml` names:
 
 ```bash

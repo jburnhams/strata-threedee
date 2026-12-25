@@ -4,6 +4,12 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-25
 
+**The ten moving models, and a much faster kit.** Asked: bring the agent's moving models in as candidates, and see why they build so slowly.
+
+- **new** `movers/` (ten programs and `build.py`) and `src/threedee/packs/movers.toml`: a pack that waits for review. The laptop, scissors and wheelbarrow are rewritten without generators or CadQuery.
+- `modelkit/testing.py`, `modelkit/glb.py`: each shape's collision tree and smoothed surface are worked out once, and normals without scipy. The office chair's build fell from 227 s to 9 s, the desk fan's from 23 s to 8 s.
+- **new** `tests/integration/test_movers.py`; `tests/unit/test_importer.py`.
+
 **The model kit runs in eryx.** Asked: rather than a second sandbox in strata-agent, build the kit's packages for eryx (WebAssembly), which has no scipy, bz2 or OpenCascade.
 
 - `modelkit/__init__.py`, `modelkit/shapes.py`: **CadQuery and `from_cadquery` are gone**; new `hull(points)` (manifold3d) in their place, and a stand-in `bz2` where there is none, so networkx imports.
