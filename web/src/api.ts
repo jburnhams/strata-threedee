@@ -35,6 +35,7 @@ export const keys = {
 
 /** A model's file and its picture: the bytes behind an id never change, so the browser may keep both. */
 export const glbUrl = (id: number) => api.url(`/api/models/${id}/model.glb`)
+export const soundUrl = (id: number) => api.url(`/api/sounds/${id}.wav`)
 export const stillUrl = (id: number, look: Look = 'standard') =>
   api.url(`/api/models/${id}/still.png${look === 'standard' ? '' : `?look=${look}`}`)
 

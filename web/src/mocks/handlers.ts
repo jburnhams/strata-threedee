@@ -31,6 +31,7 @@ export const paths = {
   glb: '/api/models/:id/model.glb',
   still: '/api/models/:id/still.png',
   decision: '/api/models/:id/decision',
+  sound: '/api/sounds/:id.wav',
 } as const
 
 const refused = (detail: string, status = 400) => HttpResponse.json({ detail }, { status })
@@ -64,6 +65,7 @@ const bytes = (base64: string) => Uint8Array.from(atob(base64), c => c.charCodeA
 const binary = (base64: string, type: string) => HttpResponse.arrayBuffer(bytes(base64).buffer, { headers: { 'Content-Type': type } })
 
 export const handlers = [
+  http.get(at(paths.sound), () => new HttpResponse(new Uint8Array(), { headers: { 'Content-Type': 'audio/wav' } })),
   http.get(at(paths.system), () => HttpResponse.json(systemStatus)),
   http.get(at(paths.facets), () => HttpResponse.json(facetsOf(mock.models))), // before :id, which it would match
   http.get(at(paths.models), ({ request }) => HttpResponse.json(modelPage(request.url, mock.models))),

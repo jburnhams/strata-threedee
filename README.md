@@ -17,6 +17,15 @@ A model's page has download buttons, and the command line does the same with mor
 
 The model's clips fill the game's frames (`--clip run=Gallop` picks one); a model with no rig is moved as one piece, so it can still lunge and fall. To replace a stock monster pass its own `tris.md2` (from your copy of the game) as `--like`: the frame numbers are fixed in the game's code. An MD2 export of more than 2048 points or 4096 triangles is refused. The formats are [strata-python's `model3d`](https://github.com/jburnhams/strata-python#3d-models). Over HTTP: `GET /api/v1/models/{name}/export?format=md2&kind=player`.
 
+## Sounds
+
+A thing's sounds are WAV files a person has listened to, one action each (`idle`, `walk`, `run`, `attack`, `pain`, `death`, `jump`, `crouch`). The model page plays them with the matching movement (`--at` seconds into it), and a Quake 2 export carries them: a player's under the names the game asks for (death, pain and jump), any other model's under `sound/<name>/`, which only a mod plays.
+
+```bash
+./threedee sound add cow death moo.wav --source "stable-audio-3-small-sfx: a dying cow" --licence "Stability AI Community"
+./threedee sound list cow
+```
+
 ## Quick start
 
 ```bash

@@ -8,6 +8,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { lazy, Suspense } from 'react'
 import { useParams } from 'react-router'
 import {
+  Button,
   ButtonLink,
   DataView,
   EmptyState,
@@ -29,6 +30,7 @@ import {
   glbUrl,
   keys,
   type Look,
+  soundUrl,
   looks,
   type ModelDetail,
   namedPath,
@@ -111,6 +113,8 @@ function ModelView({ m }: { m: ModelDetail }) {
                 {/* A realistic picture takes a while to draw the first time, so the standard one stands in for it. */}
                 <ModelViewer
                   src={glbUrl(m.id)}
+                  // A sound with no movement to go with is only listed: the viewer never plays it by itself.
+                  sounds={m.sounds.filter(s => s.clip).map(s => ({ clip: s.clip, at: s.at, src: soundUrl(s.id) }))}
                   still={stillUrl(m.id, look === 'realistic' ? 'standard' : look)}
                   look={look}
                   label={fullName(m)}
@@ -163,6 +167,7 @@ function ModelView({ m }: { m: ModelDetail }) {
               </ButtonLink>
             </div>
           </section>
+          <Sounds m={m} />
           <PropertyList
             label="About this model"
             items={[
@@ -198,6 +203,30 @@ function Decide({ m }: { m: ModelDetail }) {
   // The plain model its name is given anyway has nothing to gain by being chosen for it.
   const given = m.preferred || (m.answers && !m.variant)
   return <ReviewActions label={`Decide about ${fullName(m)}`} status={m.status} preferred={given} onDecide={decide} />
+}
+
+/** What the thing sounds like: each plays on its own here, and with its movement in the view. */
+function Sounds({ m }: { m: ModelDetail }) {
+  if (m.sounds.length === 0) return null
+  return (
+    <section aria-labelledby="sounds" className="grid gap-3">
+      <h2 id="sounds" className="type-heading">
+        Sounds
+      </h2>
+      <ul className="grid gap-2">
+        {m.sounds.map(s => (
+          <li key={s.id} className="flex flex-wrap items-center gap-3 type-body-sm">
+            <Button size="sm" variant="outline" onPress={() => void new Audio(soundUrl(s.id)).play()}>
+              Play {s.action}
+            </Button>
+            <span className="text-muted-foreground">
+              {s.source}, {s.licence}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
 }
 
 /** What was decided, newest first; an import that brought a newer version decides too. */

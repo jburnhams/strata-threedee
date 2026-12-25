@@ -243,6 +243,13 @@
       "title": "Size Bytes",
       "type": "integer"
      },
+     "sounds": {
+      "items": {
+       "$ref": "#/components/schemas/SoundOut"
+      },
+      "title": "Sounds",
+      "type": "array"
+     },
      "source": {
       "title": "Source",
       "type": "string"
@@ -307,7 +314,8 @@
      "pack_title",
      "licence",
      "created",
-     "decisions"
+     "decisions",
+     "sounds"
     ],
     "title": "ModelDetail",
     "type": "object"
@@ -481,6 +489,45 @@
      "detail"
     ],
     "title": "ServiceStatus",
+    "type": "object"
+   },
+   "SoundOut": {
+    "description": "One sound of a model's thing. Its file is at `/api/sounds/{id}.wav`.",
+    "properties": {
+     "action": {
+      "title": "Action",
+      "type": "string"
+     },
+     "at": {
+      "title": "At",
+      "type": "number"
+     },
+     "clip": {
+      "title": "Clip",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "licence": {
+      "title": "Licence",
+      "type": "string"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "action",
+     "at",
+     "clip",
+     "source",
+     "licence"
+    ],
+    "title": "SoundOut",
     "type": "object"
    },
    "StrataThreedeeSystemInfo": {
@@ -1130,6 +1177,46 @@
      }
     },
     "summary": "Put Settings"
+   }
+  },
+  "/api/sounds/{sound_id}.wav": {
+   "get": {
+    "operationId": "get_sound_api_sounds__sound_id__wav_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "sound_id",
+      "required": true,
+      "schema": {
+       "title": "Sound Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "audio/wav": {
+        "schema": {
+         "format": "binary",
+         "type": "string"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Sound"
    }
   },
   "/api/system": {

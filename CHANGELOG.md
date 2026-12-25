@@ -4,6 +4,13 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-25
 
+**Sounds with a model's movements.** Asked: make sounds available with the animations.
+
+- **new** `src/threedee/sounds.py`, the `sounds` table (`models.py` and its revision): a sound is of the thing (every model of it), for an action, with its source and licence.
+- `cli.py`: `sound add|list|remove`. `server/app.py`: `GET /api/sounds/{id}.wav`; `library.py`: `ModelDetail.sounds`, each with the clip it goes with; `export.py`: Quake 2 exports carry them.
+- `web/`: `ModelViewer` plays them with the movement, and the model page lists them. Needs the strata-react and strata-python releases with sounds.
+- `tests/unit/test_sounds.py`, `web/tests/integration/ModelScreen.test.tsx`, mocks, `README.md`.
+
 **A vehicle can be ridden on its page.** Asked: make the bicycle work fully, and play it in the browser.
 
 - `src/threedee/library.py`: `ModelDetail.vehicle`, the kind of vehicle the model's own file declares; `web/openapi.json`, `web/src/api.generated.ts`.
