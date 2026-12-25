@@ -23,6 +23,8 @@ def test_the_movers_build_and_are_the_packs_files(tmp_path: Path):
         data = model.read_bytes()
         full, medium, low = (shapes(b) for b in (data, detail.lighten(data, "medium"), detail.lighten(data, "low")))
         assert all(f >= m >= c for f, m, c in zip(full, medium, low, strict=True)), model.stem
+        sizes = [len(data), len(detail.lighten(data, "medium")), len(detail.lighten(data, "low"))]
+        assert sizes == sorted(sizes, reverse=True), model.stem
 
 
 def shapes(data: bytes) -> list[int]:
