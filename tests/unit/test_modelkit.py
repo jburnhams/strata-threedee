@@ -27,6 +27,7 @@ from modelkit import (
 from modelkit.__main__ import run
 from modelkit.glb import export
 from modelkit.lite import lighten
+from modelkit.look import View, picture, sheet
 from modelkit.testing import Tests, built_in
 
 WOOD = Material("wood", (0.6, 0.4, 0.2))
@@ -145,3 +146,20 @@ def test_a_lighter_copy_has_fewer_triangles_and_the_same_size():
     light = gltf.Glb(export(lighten(m, 0.01)))
     assert light.triangles < full.triangles / 2
     assert light.size == pytest.approx(full.size, abs=0.03)
+
+
+@pytest.mark.parametrize("name", ["chest", "trolley"])
+def test_the_examples_pass_their_own_checks(tmp_path: Path, name: str):
+    source = Path(__file__).parents[2] / "modelkit" / "examples" / f"{name}.py"
+    report = run(source, tmp_path, [View(90, 0, mode="parts"), View(mode="clay")])
+    assert report["ok"], report
+    assert (tmp_path / "look.png").stat().st_size > 1000
+
+
+def test_a_view_of_a_joint_or_mode_there_is_not_is_refused():
+    with pytest.raises(ValueError, match="no joint"):
+        picture(two_parts(), View(pose={"x": 1}))
+    with pytest.raises(ValueError, match="mode"):
+        picture(two_parts(), View(mode="x"))
+    with pytest.raises(ValueError, match="no views"):
+        sheet(two_parts(), [])

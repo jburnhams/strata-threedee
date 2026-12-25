@@ -1,5 +1,5 @@
 """`python -m modelkit model.py --out DIR `: run a model's program, check it, and write `model.glb`, a lighter
-`lite.glb` for a browser, and `report.json`. The program is Python and runs with this process's rights: run one you did not write in a sandbox.
+`lite.glb` for a browser, `look.png` (four views, or `--views`) and `report.json`. The program is Python and runs with this process's rights: run one you did not write in a sandbox.
 
 A model file defines `build() -> Model` and may define `tests(t: Tests)`."""
 
@@ -13,11 +13,12 @@ from typing import Any
 
 from modelkit import glb
 from modelkit.lite import lighten
+from modelkit.look import SHEET, View, sheet, views_from
 from modelkit.model import Model
 from modelkit.testing import Tests, built_in
 
 
-def run(source: Path, out: Path) -> dict[str, Any]:
+def run(source: Path, out: Path, views: list[View] | None = None) -> dict[str, Any]:
     out.mkdir(parents=True, exist_ok=True)
     report: dict[str, Any] = {"ok": False, "problems": [], "failed_tests": [], "facts": {}}
     try:
@@ -47,6 +48,7 @@ def run(source: Path, out: Path) -> dict[str, Any]:
                 },
                 "tests": len(t.results),
             }
+            (out / "look.png").write_bytes(sheet(model, views or SHEET))
             (out / "lite.glb").write_bytes(glb.export(lighten(model)))  # last: it changes the model
     except Exception:  # whatever the model's program raised is its author's to read
         report["problems"] = [traceback.format_exc(limit=4)]
@@ -59,8 +61,9 @@ def main() -> None:
     ap = argparse.ArgumentParser(prog="modelkit")
     ap.add_argument("source", type=Path)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--views", type=json.loads, help='the views of look.png, as [{"azimuth": 90, "mode": "parts"}]')
     args = ap.parse_args()
-    report = run(args.source, args.out)
+    report = run(args.source, args.out, views_from(args.views) if args.views else None)
     print(json.dumps(report, indent=1))
     sys.exit(0 if report["ok"] else 1)
 
