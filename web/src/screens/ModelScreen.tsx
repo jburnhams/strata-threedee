@@ -1,8 +1,8 @@
 // The one question: "Is this the model we want, and may an app be given it?" The model itself, to turn round; what
 // was decided and the buttons that change it; then what an app asks for to get it, and where it came from.
 // The viewer brings three.js, most of a megabyte that no other screen needs, so it is loaded with this page.
-// A model whose file declares a vehicle can also be ridden: strata-react's player, on Babylon.js and Havok, loaded
-// only when somebody asks to ride.
+// A model whose file has a body with a mass can be played with under Physics: dragged, thrown, its joints worked, and
+// ridden if it is a vehicle. That is strata-react's player, on Babylon.js and Havok, loaded only when somebody asks.
 import havokUrl from '@babylonjs/havok/lib/esm/HavokPhysics.wasm?url'
 import { useQueryClient } from '@tanstack/react-query'
 import { lazy, Suspense } from 'react'
@@ -45,7 +45,7 @@ const ScenePlayer = lazy(() => import('strata-react/interactive').then(m => ({ d
 
 const views = [
   { value: 'look', label: 'Look' },
-  { value: 'ride', label: 'Ride' },
+  { value: 'physics', label: 'Physics' },
 ]
 
 /** Whether an app that asks for this name is given this model, and if not, why. */
@@ -91,17 +91,21 @@ function ModelSkeleton() {
 
 function ModelView({ m }: { m: ModelDetail }) {
   const [look] = useSearchParam<Look>('look', { default: 'standard', parse: raw => looks.some(l => l.value === raw) })
-  const [asked] = useSearchParam<Level>('detail', { default: 'full', parse: raw => levels.some(l => l.value === raw) })
+  const isLevel = (raw: string) => levels.some(l => l.value === raw)
+  // Two choices: the screen needs far less than a tool that takes the model away.
+  const [asked, show] = useSearchParam<Level>('detail', { default: 'medium', parse: isLevel })
+  const [wanted] = useSearchParam<Level>('take', { default: 'full', parse: isLevel })
   // A link may ask for a level this model does not have: it is shown as it was made.
   const chosen = m.levels.find(l => l.level === asked)
   const level = chosen?.level ?? 'full'
+  const taken = m.levels.find(l => l.level === wanted)?.level ?? 'full'
   const candidates = useLoad({
     queryKey: keys.candidates(m.id),
     queryFn: () => api.get('/api/models/{model_id}/candidates', { path: { model_id: m.id } }),
   })
   const others = candidates.status === 'ready' ? candidates.data.filter(c => c.id !== m.id).length : 0
-  const [view] = useSearchParam<'look' | 'ride'>('view', { default: 'look', parse: raw => views.some(v => v.value === raw) })
-  const riding = m.vehicle !== '' && view === 'ride'
+  const [view] = useSearchParam<'look' | 'physics'>('view', { default: 'look', parse: raw => views.some(v => v.value === raw) })
+  const playing = m.physics && view === 'physics'
   // DataView puts one element between the shell's grid and these, so the gap between them is set again here.
   return (
     <div className="grid gap-8">
@@ -109,30 +113,40 @@ function ModelView({ m }: { m: ModelDetail }) {
       <div className="grid items-start gap-8 md:grid-cols-2">
         <Suspense fallback={<Skeleton className="aspect-square w-full" />}>
           <div className="grid min-w-0 gap-3">
-            {m.vehicle !== '' && <ToggleGroup label="Show" param="view" options={views} className="justify-self-start" />}
-            {riding ? (
+            {m.physics && <ToggleGroup label="Show" param="view" options={views} className="justify-self-start" />}
+            {playing ? (
               <ScenePlayer
                 src={glbUrl(m.id)}
                 label={fullName(m)}
                 havokUrl={havokUrl}
+                physics
                 camera={{ yaw: 35, pitch: -18, distance: 4 }}
                 aspect={1}
               />
             ) : (
               <>
                 <ToggleGroup label="Look" param="look" options={looks} className="justify-self-start" />
-                {m.levels.length > 0 && <ToggleGroup label="Detail" param="detail" options={levels} className="justify-self-start" />}
+                {m.levels.length > 0 && (
+                  // Controlled: with `param` the group takes its first option, Full, as the default.
+                  <ToggleGroup
+                    label="Detail"
+                    value={level}
+                    onChange={v => show(v as Level)}
+                    options={levels}
+                    className="justify-self-start"
+                  />
+                )}
                 {/* A realistic picture takes a while to draw the first time, so the standard one stands in for it. */}
                 <ModelViewer
                   src={glbUrl(m.id, level)}
                   // A sound with no movement to go with is only listed: the viewer never plays it by itself.
                   sounds={m.sounds.filter(s => s.clip).map(s => ({ clip: s.clip, at: s.at, src: soundUrl(s.id) }))}
-                  still={stillUrl(m.id, look === 'realistic' ? 'standard' : look, level)}
+                  still={stillUrl(m.id, look === 'realistic' ? 'standard' : look)}
                   look={look}
                   label={fullName(m)}
                 />
                 <ButtonLink
-                  href={stillUrl(m.id, look, level)}
+                  href={stillUrl(m.id, look)}
                   download={`${fullName(m)}, ${look}.png`}
                   variant="outline"
                   className="justify-self-start"
@@ -149,10 +163,14 @@ function ModelView({ m }: { m: ModelDetail }) {
             <h2 id="use" className="type-heading">
               Use it in an app
             </h2>
-            <p className="type-body-sm text-muted-foreground">Ask this server for it by name, or by any other name it goes by.</p>
-            <code className="overflow-x-auto rounded-control bg-muted p-3 type-body-sm">GET {namedPath(m, level)}</code>
+            <p className="type-body-sm text-muted-foreground">
+              Ask this server for it by name, or by any other name it goes by.
+              {m.levels.length > 0 && ' It sends the medium level; add detail=full for all of it.'}
+            </p>
+            <code className="overflow-x-auto rounded-control bg-muted p-3 type-body-sm">GET {namedPath(m)}</code>
+            {m.levels.length > 0 && <ToggleGroup label="Detail to take" param="take" options={levels} className="justify-self-start" />}
             <div className="flex flex-wrap gap-3">
-              <ButtonLink href={glbUrl(m.id, level)} download={`${fullName(m)}.glb`} variant="outline">
+              <ButtonLink href={glbUrl(m.id, taken)} download={`${fullName(m)}.glb`} variant="outline">
                 Download the GLB
               </ButtonLink>
               {others > 0 && (
@@ -170,13 +188,13 @@ function ModelView({ m }: { m: ModelDetail }) {
               A zip to unpack over a Quake 2 game or mod folder, or the still shape for another 3D tool.
             </p>
             <div className="flex flex-wrap gap-3">
-              <ButtonLink href={exportUrl(m.id, 'player', level)} download={`${m.name}-player.zip`} variant="outline">
+              <ButtonLink href={exportUrl(m.id, 'player', taken)} download={`${m.name}-player.zip`} variant="outline">
                 Quake 2 player
               </ButtonLink>
-              <ButtonLink href={exportUrl(m.id, 'monster', level)} download={`${m.name}-monster.zip`} variant="outline">
+              <ButtonLink href={exportUrl(m.id, 'monster', taken)} download={`${m.name}-monster.zip`} variant="outline">
                 Quake 2 monster
               </ButtonLink>
-              <ButtonLink href={exportUrl(m.id, 'obj', level)} download={`${m.name}-obj.zip`} variant="outline">
+              <ButtonLink href={exportUrl(m.id, 'obj', taken)} download={`${m.name}-obj.zip`} variant="outline">
                 OBJ
               </ButtonLink>
             </div>

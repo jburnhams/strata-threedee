@@ -12,7 +12,7 @@ describe('Model', () => {
     expect(screen.getByText('An app that asks for “cushion” is given this one.')).toBeInTheDocument()
     await waitFor(() => expect(document.querySelector('img')).toHaveAttribute('src', '/api/models/3/still.png'))
     expect(screen.getByText('GET /api/v1/models/cushion/model.glb')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Download the GLB' })).toHaveAttribute('href', '/api/models/3/model.glb')
+    expect(screen.getByRole('link', { name: 'Download the GLB' })).toHaveAttribute('href', '/api/models/3/model.glb?detail=full')
     expect(screen.queryByRole('link', { name: /Compare with/ })).toBeNull()
     expect(screen.getByText('65 × 20 × 50 cm')).toBeInTheDocument()
     expect(screen.getByText('Kay Lousberg')).toBeInTheDocument()
@@ -27,15 +27,15 @@ describe('Model', () => {
     expect(row('Width, height, depth')).toHaveTextContent('–')
   })
 
-  it('offers a ride only for a model whose file declares a vehicle', { timeout: 30_000 }, async () => {
-    mock.models = mock.models.map(m => (m.id === 3 ? { ...m, vehicle: 'bicycle' } : m))
+  it('offers physics only for a model whose file has a body to move', { timeout: 30_000 }, async () => {
+    mock.models = mock.models.map(m => (m.id === 3 ? { ...m, physics: true } : m))
     const plain = openApp('/models/1')
     await screen.findByRole('radio', { name: 'Flat' })
-    expect(screen.queryByRole('radio', { name: 'Ride' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: 'Physics' })).not.toBeInTheDocument()
     plain.unmount()
 
     const { user } = openApp('/models/3')
-    await user.click(await screen.findByRole('radio', { name: 'Ride' }))
+    await user.click(await screen.findByRole('radio', { name: 'Physics' }))
     // The player takes the viewer's place once it has been fetched, so the look and its picture go too.
     await waitFor(() => expect(screen.queryByRole('radio', { name: 'Flat' })).not.toBeInTheDocument(), { timeout: 20_000 })
     expect(screen.queryByRole('link', { name: 'Download this picture' })).not.toBeInTheDocument()
@@ -69,21 +69,26 @@ describe('Model', () => {
 
   it('gives a lighter copy of a model that has them', async () => {
     const { user } = openApp('/models/3')
-    await user.click(await screen.findByRole('radio', { name: 'Low' }))
+    const take = await screen.findByRole('radiogroup', { name: 'Detail to take' })
+    expect(screen.getByRole('link', { name: 'Download the GLB' })).toHaveAttribute('href', '/api/models/3/model.glb?detail=full')
+    const shown = screen.getByRole('radiogroup', { name: 'Detail' })
+    expect(within(shown).getByRole('radio', { name: 'Medium' })).toBeChecked() // what a viewer is sent
+    await user.click(within(take).getByRole('radio', { name: 'Low' }))
+    await user.click(within(screen.getByRole('radiogroup', { name: 'Detail' })).getByRole('radio', { name: 'Low' }))
     expect(screen.getByRole('link', { name: 'Download the GLB' })).toHaveAttribute('href', '/api/models/3/model.glb?detail=low')
-    expect(screen.getByRole('link', { name: 'Download this picture' })).toHaveAttribute('href', '/api/models/3/still.png?detail=low')
+    expect(screen.getByRole('link', { name: 'Download this picture' })).toHaveAttribute('href', '/api/models/3/still.png')
     expect(screen.getByRole('link', { name: 'OBJ' })).toHaveAttribute('href', '/api/models/3/export?format=obj&detail=low')
     expect(screen.getByRole('link', { name: 'Quake 2 player' })).toHaveAttribute(
       'href',
       '/api/models/3/export?format=md2&kind=player&detail=low',
     )
-    expect(screen.getByText('GET /api/v1/models/cushion/model.glb?detail=low')).toBeInTheDocument()
+    expect(screen.getByText(/GET \/api\/v1\/models\/cushion\/model\.glb/)).toBeInTheDocument()
     expect(within(screen.getByLabelText('About this model')).getByText('Triangles').parentElement).toHaveTextContent('24')
   })
 
   it('shows a model without levels as it was made, whatever the address asks', async () => {
-    openApp('/models/1?detail=low')
-    expect(await screen.findByRole('link', { name: 'Download the GLB' })).toHaveAttribute('href', '/api/models/1/model.glb')
+    openApp('/models/1?detail=low&take=low')
+    expect(await screen.findByRole('link', { name: 'Download the GLB' })).toHaveAttribute('href', '/api/models/1/model.glb?detail=full')
     expect(screen.queryByRole('radio', { name: 'Low' })).toBeNull()
   })
 

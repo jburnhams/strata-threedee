@@ -23,6 +23,7 @@ from threedee.models import Concept, Decision, Model, Pack
 
 Action = Literal["approve", "reject", "reopen", "prefer"]
 
+NEAR_POOL = 50  # how many of the nearest concepts `match` reads: strata-taxonomy's most
 MIN_SIZE = 16  # the smallest still worth drawing
 
 # Finding, searching and deciding, as Etch does it. One version of a pack's file is in use at a time; two packs' chairs
@@ -75,6 +76,18 @@ class Contested(ApiModel):
     ids: list[int]  # the models, best first: what to show of it
 
 
+class Match(ApiModel):
+    """A thing near a name in meaning. `distance` is cosine distance (0 the same, up to 2); `close` is strata-taxonomy's
+    word on whether it is near enough to count; `model_id` is the model a request for its name would be given."""
+
+    concept_id: int
+    name: str
+    category: str
+    distance: float | None  # None when meaning could not be looked up and words alone ranked it
+    close: bool
+    model_id: int
+
+
 class ModelDetail(ModelSummary):
     """One model with where it came from and what is in it."""
 
@@ -91,6 +104,7 @@ class ModelDetail(ModelSummary):
     height: float
     depth: float
     real_size: bool
+    physics: bool  # its file has a body with a mass, so it can be played with
     vehicle: str  # what its file says can be ridden ("bicycle"); empty for a model nobody rides
     author: str
     source: str
@@ -124,6 +138,34 @@ def find(db: Session, name: str, variant: str = "") -> ModelDetail:
     """The model an app gets for a name, and for a variant of it when it asks for one. KeyError (a 404) when there is
     none, so the caller can use a picture instead."""
     return detail(db, MODELS.find(db, name, [variant]).id)
+
+
+def match(db: Session, name: str, limit: int = 5) -> list[Match]:
+    """The things with a model here nearest to `name` in meaning, closest first: for a name nothing is called.
+    `Unavailable` (a 503) when strata-taxonomy, or the model it asks, is down."""
+    clean = " ".join(name.split())
+    if not clean:
+        raise ValueError("Say what the model should be of.")
+    out: list[Match] = []
+    # Every concept with a row is ranked, so read past `limit` and keep those with a model to give.
+    for row, near in MODELS.nearest(db, clean, limit=NEAR_POOL):
+        best = MODELS.best(db, row)
+        if best is None:
+            continue
+        said = MODELS.of(row)
+        out.append(
+            Match(
+                concept_id=said.id,
+                name=said.name,
+                category=said.category,
+                distance=near.distance,
+                close=near.close,
+                model_id=best.id,
+            )
+        )
+        if len(out) == limit:
+            break
+    return out
 
 
 def of_concept(db: Session, concept_id: int, variant: str = "") -> ModelDetail:
@@ -194,14 +236,23 @@ def _get(db: Session, model_id: int) -> Model:
     return row
 
 
-def _vehicle(sha256: str) -> str:
-    """The kind of vehicle the file declares (`scenes[].extras.strata.vehicle`, as modelkit writes it). Read from the
-    file rather than stored: an id's bytes never change, and only the model page asks."""
+def _played(sha256: str) -> tuple[bool, str]:
+    """Whether the file has a body physics can move (`KHR_physics_rigid_bodies` motion), and the kind of vehicle it
+    declares (`scenes[].extras.strata.vehicle`, as modelkit writes it). Read from the file rather than stored: an id's
+    bytes never change, and only the model page asks."""
     try:
         doc = gltf.split_glb(Path(glb_path(sha256)).read_bytes())[0]
-        return str(doc["scenes"][0]["extras"]["strata"]["vehicle"]["kind"])
-    except (OSError, gltf.ModelError, LookupError, TypeError):
-        return ""  # no file, no scene or no record: nothing to ride, and the file's own page still opens
+    except (OSError, gltf.ModelError, LookupError):
+        return False, ""  # no file: nothing to play with, and the page still opens
+    try:
+        nodes = doc.get("nodes", [])
+        physics = any("motion" in n.get("extensions", {}).get("KHR_physics_rigid_bodies", {}) for n in nodes)
+    except (AttributeError, TypeError):
+        return False, ""  # not shaped as glTF: nothing to play with, and the page still opens
+    try:
+        return physics, str(doc["scenes"][0]["extras"]["strata"]["vehicle"]["kind"])
+    except (LookupError, TypeError):
+        return physics, ""
 
 
 def detail(db: Session, model_id: int) -> ModelDetail:
@@ -209,6 +260,7 @@ def detail(db: Session, model_id: int) -> ModelDetail:
     c, p = db.get_one(Concept, m.concept_id), db.get_one(Pack, m.pack_id)
     given = MODELS.best(db, c, m.tags)
     said = MODELS.of(c)
+    physics, vehicle = _played(m.sha256)
     return ModelDetail(
         **_summary(m, c, p).model_dump(),
         concept_id=said.id,
@@ -224,7 +276,8 @@ def detail(db: Session, model_id: int) -> ModelDetail:
         height=m.height,
         depth=m.depth,
         real_size=m.real_size,
-        vehicle=_vehicle(m.sha256),
+        physics=physics,
+        vehicle=vehicle,
         author=m.author,
         source=m.source,
         pack_title=p.title,
@@ -361,6 +414,17 @@ def glb_path(sha256: str, level: levels.Level = "full") -> str:
     if not os.path.isfile(lighter):
         write_bytes_atomic(lighter, levels.lighten(_bytes(path), level))
     return lighter
+
+
+def web_glb_path(sha256: str, level: levels.Level | None) -> str:
+    """The file a viewer is sent. With no level asked for it is the medium copy, which looks the same at screen sizes and
+    is far smaller, or the file itself for a model with no levels. Rendering here and exports take the full one."""
+    if level:
+        return glb_path(sha256, level)
+    try:
+        return glb_path(sha256, "medium")
+    except (ValueError, gltf.ModelError):
+        return glb_path(sha256)
 
 
 def still_path(

@@ -4,13 +4,29 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-25 (errors stay where they happen)
 
-**strata-react 3.11.2 (branch `claude/project-thread-738ib8`)**
+**`RouteError` on the root route (branch `claude/project-thread-738ib8`)**
 Jonathan: apps should not die on one error.
 
-- `web/package.json`, `package-lock.json`: strata-react 3.11.2, which contains a render error to its own section and shows a notice with details.
+- strata-react (already 3.12.0 on main) contains a render error to its own section and shows a notice with details.
 - `web/src/routes.tsx`: `RouteError` as the root `errorElement`.
 
 ## 2026-12-25
+
+**Level of detail chosen by use.** Asked: web viewing gets medium, server rendering can use full.
+
+- `src/threedee/server/app.py`, `library.py`: every `model.glb` route (also under `/api/v1/`) sends medium when no `detail` is asked for, or the file itself for a model with no levels. Stills and exports still default to full.
+- `web/`: viewers load medium; the model page has "Detail" (what is shown) and "Detail to take" (downloads, exports and the path for other apps, full unless chosen).
+- `README.md`, `tests/unit/test_detail.py`, `web/tests/integration/ModelScreen.test.tsx`.
+
+**Find a model by meaning.** Asked: strata-taxonomy should own the understanding of a request, and every app use it.
+
+- `library.py`, `server/app.py`: `GET /api/v1/match` gives the things with a model here nearest to a name, as strata-taxonomy judges it.
+
+**Physics on a model's page.** Jonathan: the bicycle ride as a general physics sandpit, on every object page it can be.
+
+- `web/src/screens/ModelScreen.tsx`: a Physics view, in place of Ride, for any model whose file has a body with a mass: drag, throw and toss it, work its joints, ride it if it is a vehicle (strata-react's `ScenePlayer physics`).
+- `src/threedee/library.py`: `ModelDetail.physics`; `web/openapi.json`, `web/src/api.generated.ts`, `web/src/mocks/fixtures.ts`.
+- `tests/unit/test_library.py`, `web/tests/integration/ModelScreen.test.tsx`.
 
 **A lower level of detail never has more triangles.** On the jointed door, low had 5,066 triangles and medium 1,854.
 
