@@ -56,7 +56,7 @@ class Entry(_Strict):
     @field_validator("url")
     @classmethod
     def _stays_at_its_commit(cls, url: str) -> str:
-        if "/../" in url or "%" in url:  # either could climb out of the commit to a branch
+        if ".." in url.split("/") or "%" in url:  # either could climb out of the commit to a branch
             raise ValueError("url must name a file at its commit, with no '..' or '%'")
         return url
 

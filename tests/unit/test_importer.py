@@ -162,7 +162,7 @@ def test_an_entry_with_its_own_url_is_read_from_there(http_server, db_session: S
     assert (r.added, r.skipped) == (1, [])
 
 
-@pytest.mark.parametrize("tail", ["../main/a.glb", "%2e%2e/main/a.glb"])
+@pytest.mark.parametrize("tail", ["../main/a.glb", "%2e%2e/main/a.glb", ".."])
 def test_an_entry_url_cannot_climb_out_of_its_commit(tail: str):
     url = f"https://raw.githubusercontent.com/o/r/{'a' * 40}/{tail}"
     with pytest.raises(ValueError, match="url"):

@@ -17,7 +17,7 @@ uv run threedee serve                # http://127.0.0.1:8379/
 The words are [strata-taxonomy](https://github.com/jburnhams/strata-taxonomy)'s: it holds each thing's names, variants, category and meaning, and this app keeps only its id beside each model. So it has to be running (`STRATA_TAXONOMY_URL`, default `http://127.0.0.1:8378`); the words are read once and held in memory, so a short stop goes unnoticed.
 `threedee taxonomy missing` lists the key things there is no model of.
 
-A model with its own `url` in a pack is fetched from there even with `--folder`, and one with no size in `sizes.txt` goes in as it is. Every import writes each model to its real size with draft glTF physics ([docs/overview.md](docs/overview.md)). `threedee import SLUG --folder DIR` reads a pack from a checkout instead. `threedee packs` lists the packs and `threedee search chopped carrot` looks through what was imported.
+A model with its own `url` in a pack is fetched from there even with `--folder`, and one with no size in `sizes.txt` goes in as it is. Every import writes each sized model to its real size with draft glTF physics ([docs/overview.md](docs/overview.md)), so a new model in a pack needs a line in `sizes.txt`. `threedee import SLUG --folder DIR` reads a pack from a checkout instead. `threedee packs` lists the packs and `threedee search chopped carrot` looks through what was imported.
 
 ## For another app
 
