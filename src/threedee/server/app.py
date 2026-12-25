@@ -123,8 +123,14 @@ def create_app() -> FastAPI:
         return FileResponse(path, media_type=GLB, headers={"Cache-Control": FOREVER})
 
     @app.get("/api/models/{model_id}/still.png", response_class=FileResponse, responses=_binary(PNG))
-    def get_still(model_id: int, s: DbSession, look: thumbs.Look = "standard", detail: Level = "full") -> FileResponse:
-        path = library.still_path(library.sha_of(s, model_id), look, detail)
+    def get_still(
+        model_id: int,
+        s: DbSession,
+        look: thumbs.Look = "standard",
+        size: int | None = None,
+        detail: Level = "full",
+    ) -> FileResponse:
+        path = library.still_path(library.sha_of(s, model_id), look, size, detail)
         return FileResponse(path, media_type=PNG, headers={"Cache-Control": FOREVER})
 
     @app.post("/api/models/{model_id}/decision")
@@ -169,10 +175,60 @@ def create_app() -> FastAPI:
 
     @app.get("/api/v1/models/{name}/still.png", response_class=FileResponse, responses=_binary(PNG))
     def get_named_still(
-        name: str, s: DbSession, variant: str = "", look: thumbs.Look = "standard", detail: Level = "full"
+        name: str,
+        s: DbSession,
+        variant: str = "",
+        look: thumbs.Look = "standard",
+        size: int | None = None,
+        detail: Level = "full",
     ) -> FileResponse:
-        path = library.still_path(library.find(s, name, variant).sha256, look, detail)
+        path = library.still_path(library.find(s, name, variant).sha256, look, size, detail)
         return FileResponse(path, media_type=PNG, headers={"Cache-Control": BY_NAME})
+
+    # By id. A concept's answer changes when a model is approved, so it is held only briefly; one model never does.
+    def glb(sha256: str, detail: Level, cache: str) -> FileResponse:
+        return FileResponse(library.glb_path(sha256, detail), media_type=GLB, headers={"Cache-Control": cache})
+
+    def still(sha256: str, look: thumbs.Look, size: int | None, detail: Level, cache: str) -> FileResponse:
+        path = library.still_path(sha256, look, size, detail)
+        return FileResponse(path, media_type=PNG, headers={"Cache-Control": cache})
+
+    @app.get("/api/v1/concepts/{concept_id}/meta")
+    def get_concept_meta(concept_id: int, s: DbSession, variant: str = "") -> library.ModelDetail:
+        return library.of_concept(s, concept_id, variant)
+
+    @app.get("/api/v1/concepts/{concept_id}/model.glb", response_class=FileResponse, responses=_binary(GLB))
+    def get_concept_file(concept_id: int, s: DbSession, variant: str = "", detail: Level = "full") -> FileResponse:
+        return glb(library.of_concept(s, concept_id, variant).sha256, detail, BY_NAME)
+
+    @app.get("/api/v1/concepts/{concept_id}/still.png", response_class=FileResponse, responses=_binary(PNG))
+    def get_concept_still(
+        concept_id: int,
+        s: DbSession,
+        variant: str = "",
+        look: thumbs.Look = "standard",
+        size: int | None = None,
+        detail: Level = "full",
+    ) -> FileResponse:
+        return still(library.of_concept(s, concept_id, variant).sha256, look, size, detail, BY_NAME)
+
+    @app.get("/api/v1/instances/{model_id}/meta")
+    def get_instance_meta(model_id: int, s: DbSession) -> library.ModelDetail:
+        return library.instance(s, model_id)
+
+    @app.get("/api/v1/instances/{model_id}/model.glb", response_class=FileResponse, responses=_binary(GLB))
+    def get_instance_file(model_id: int, s: DbSession, detail: Level = "full") -> FileResponse:
+        return glb(library.instance(s, model_id).sha256, detail, FOREVER)
+
+    @app.get("/api/v1/instances/{model_id}/still.png", response_class=FileResponse, responses=_binary(PNG))
+    def get_instance_still(
+        model_id: int,
+        s: DbSession,
+        look: thumbs.Look = "standard",
+        size: int | None = None,
+        detail: Level = "full",
+    ) -> FileResponse:
+        return still(library.instance(s, model_id).sha256, look, size, detail, FOREVER)
 
     web.add_web(app, STATIC, LANDING)  # last: its catch-all serves the web app at every other path
     return app
