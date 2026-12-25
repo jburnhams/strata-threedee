@@ -23,6 +23,7 @@ from threedee.models import Concept, Decision, Model, Pack
 
 Action = Literal["approve", "reject", "reopen", "prefer"]
 
+NEAR_POOL = 50  # how many of the nearest concepts `match` reads: strata-taxonomy's most
 MIN_SIZE = 16  # the smallest still worth drawing
 
 # Finding, searching and deciding, as Etch does it. One version of a pack's file is in use at a time; two packs' chairs
@@ -75,6 +76,18 @@ class Contested(ApiModel):
     ids: list[int]  # the models, best first: what to show of it
 
 
+class Match(ApiModel):
+    """A thing near a name in meaning. `distance` is cosine distance (0 the same, up to 2); `close` is strata-taxonomy's
+    word on whether it is near enough to count; `model_id` is the model a request for its name would be given."""
+
+    concept_id: int
+    name: str
+    category: str
+    distance: float | None  # None when meaning could not be looked up and words alone ranked it
+    close: bool
+    model_id: int
+
+
 class ModelDetail(ModelSummary):
     """One model with where it came from and what is in it."""
 
@@ -125,6 +138,34 @@ def find(db: Session, name: str, variant: str = "") -> ModelDetail:
     """The model an app gets for a name, and for a variant of it when it asks for one. KeyError (a 404) when there is
     none, so the caller can use a picture instead."""
     return detail(db, MODELS.find(db, name, [variant]).id)
+
+
+def match(db: Session, name: str, limit: int = 5) -> list[Match]:
+    """The things with a model here nearest to `name` in meaning, closest first: for a name nothing is called.
+    `Unavailable` (a 503) when strata-taxonomy, or the model it asks, is down."""
+    clean = " ".join(name.split())
+    if not clean:
+        raise ValueError("Say what the model should be of.")
+    out: list[Match] = []
+    # Every concept with a row is ranked, so read past `limit` and keep those with a model to give.
+    for row, near in MODELS.nearest(db, clean, limit=NEAR_POOL):
+        best = MODELS.best(db, row)
+        if best is None:
+            continue
+        said = MODELS.of(row)
+        out.append(
+            Match(
+                concept_id=said.id,
+                name=said.name,
+                category=said.category,
+                distance=near.distance,
+                close=near.close,
+                model_id=best.id,
+            )
+        )
+        if len(out) == limit:
+            break
+    return out
 
 
 def of_concept(db: Session, concept_id: int, variant: str = "") -> ModelDetail:

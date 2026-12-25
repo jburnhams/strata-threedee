@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.13"
 
 [options]
@@ -1136,7 +1136,7 @@ wheels = [
 
 [[package]]
 name = "strata-python"
-version = "1.3.0"
+version = "1.3.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "fastapi" },
@@ -1145,9 +1145,9 @@ dependencies = [
     { name = "tzdata", marker = "sys_platform == 'win32'" },
     { name = "uvicorn" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/0f/26/2ac90218580d0296ff5a170efbfc19ce7277f73eb4e68306877c6c307f3d/strata_python-1.3.0.tar.gz", hash = "sha256:a3e0a2e80490f1438253a28db381ed635243c814a24e918926df945551f02dda", size = 1770812, upload-time = "2026-12-25T17:24:25.395Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/68/cb/f6c44bb322eec15321fa7dba6568fdc400f196cde63f8cd3a1749a594aa4/strata_python-1.3.1.tar.gz", hash = "sha256:3c3869e2d10bccb2bd8b27984f17cf54da1ec5acadb8cb9e1c88eb6a458180c0", size = 1774793, upload-time = "2026-12-25T19:28:36.329Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/50/ec/eca454ed60649c52d748cd235e6c8c51e5ae3764cb79ab4577e7227b6efe/strata_python-1.3.0-py3-none-any.whl", hash = "sha256:6d91801e6c6e86a5acc8f447ce041b8e6074d5fe737ac9471741eb36682fd39e", size = 1300594, upload-time = "2026-12-25T17:24:23.742Z" },
+    { url = "https://files.pythonhosted.org/packages/f7/ee/21ce576f7c6a4724ec88c6c169b09681ae1a6e2f6e841cbebe09ca35ba9c/strata_python-1.3.1-py3-none-any.whl", hash = "sha256:1e73a6ae7e74e65ca600397e8ed7a166c2bd7adac5c56940fbbed56d687a6beb", size = 1303422, upload-time = "2026-12-25T19:28:34.388Z" },
 ]
 
 [package.optional-dependencies]
@@ -1207,7 +1207,7 @@ requires-dist = [
     { name = "manifold3d", specifier = ">=3.3" },
     { name = "numpy", specifier = ">=2" },
     { name = "pillow", specifier = ">=13,<14" },
-    { name = "strata-python", extras = ["db", "model3d"], specifier = ">=1.3.0,<2" },
+    { name = "strata-python", extras = ["db", "model3d"], specifier = ">=1.3.1,<2" },
     { name = "tzdata", marker = "sys_platform == 'win32'" },
 ]
 
@@ -1218,7 +1218,7 @@ dev = [
     { name = "manifold3d", specifier = ">=3.3" },
     { name = "networkx", specifier = ">=3.6" },
     { name = "python-fcl", specifier = ">=0.7" },
-    { name = "strata-python", extras = ["dev"], specifier = ">=1.2.0" },
+    { name = "strata-python", extras = ["dev"], specifier = ">=1.3.1" },
     { name = "trimesh", specifier = ">=4.11" },
     { name = "usd-core", specifier = ">=26.5" },
 ]

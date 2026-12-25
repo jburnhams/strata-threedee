@@ -4,6 +4,10 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-25
 
+**Find a model by meaning.** Asked: strata-taxonomy should own the understanding of a request, and every app use it.
+
+- `library.py`, `server/app.py`: `GET /api/v1/match` gives the things with a model here nearest to a name, as strata-taxonomy judges it.
+
 **Physics on a model's page.** Jonathan: the bicycle ride as a general physics sandpit, on every object page it can be.
 
 - `web/src/screens/ModelScreen.tsx`: a Physics view, in place of Ride, for any model whose file has a body with a mass: drag, throw and toss it, work its joints, ride it if it is a vehicle (strata-react's `ScenePlayer physics`).

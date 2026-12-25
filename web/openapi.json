@@ -318,6 +318,52 @@
     "title": "LevelOut",
     "type": "object"
    },
+   "Match": {
+    "description": "A thing near a name in meaning. `distance` is cosine distance (0 the same, up to 2); `close` is strata-taxonomy's\nword on whether it is near enough to count; `model_id` is the model a request for its name would be given.",
+    "properties": {
+     "category": {
+      "title": "Category",
+      "type": "string"
+     },
+     "close": {
+      "title": "Close",
+      "type": "boolean"
+     },
+     "concept_id": {
+      "title": "Concept Id",
+      "type": "integer"
+     },
+     "distance": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Distance"
+     },
+     "model_id": {
+      "title": "Model Id",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "concept_id",
+     "name",
+     "category",
+     "distance",
+     "close",
+     "model_id"
+    ],
+    "title": "Match",
+    "type": "object"
+   },
    "ModelDetail": {
     "description": "One model with where it came from and what is in it.",
     "properties": {
@@ -1911,6 +1957,62 @@
      }
     },
     "summary": "Get Instance Still"
+   }
+  },
+  "/api/v1/match": {
+   "get": {
+    "operationId": "get_match_api_v1_match_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "maxLength": 120,
+       "title": "Name",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 5,
+       "maximum": 20,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Match"
+         },
+         "title": "Response Get Match Api V1 Match Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Match"
    }
   },
   "/api/v1/models/{name}/export": {
