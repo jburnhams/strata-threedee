@@ -48,13 +48,8 @@ jobs:
           done
       - name: Build the kit's examples in eryx
         run: |
-          mkdir site
-          for w in dist/*.whl dist/deps/*.whl; do unzip -qo "$w" -d site; done
+          python3 kit/wheels/site.py site --wheels dist
           cd kit
-          uv export --frozen --only-group kit --no-hashes --no-emit-project | grep -E '^(trimesh|networkx)==' > ../pure.txt
-          uv export --frozen --no-default-groups --no-hashes --no-emit-project | grep -E '^strata-python(\[[^]]*\])?==' >> ../pure.txt
-          uv pip install --quiet --target ../site --no-deps -r ../pure.txt
-          cp -r modelkit src/threedee ../site/
           uv run --no-project --python 3.13 --with pyeryx==0.17.1 python wheels/check.py ../site
       - uses: actions/upload-artifact@v7
         with:

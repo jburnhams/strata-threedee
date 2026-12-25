@@ -8,3 +8,7 @@ the kit needs that nobody publishes: manifold3d, python-fcl and Pillow (PNG only
 the kit inside eryx (`check.py`). A run started by hand on `main` publishes the wheels as a GitHub release
 (`wheels-<run number>`): that release is where they are kept. eryx-recipes' `build.py` needs one change, allowing
 python-fcl's source to come from GitHub (it has no sdist on PyPI); the workflow makes it.
+
+`site.py OUT` makes the folder a sandbox builds from (the released wheels, the kit's pure packages and the kit itself).
+A program that runs the kit, such as strata-agent's `asset_model`, points at such a folder; make it again after the kit
+or the wheels change.
