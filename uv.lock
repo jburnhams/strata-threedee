@@ -1176,6 +1176,7 @@ name = "strata-threedee"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "manifold3d" },
     { name = "numpy" },
     { name = "pillow" },
     { name = "strata-python", extra = ["db", "model3d"] },
@@ -1203,6 +1204,7 @@ kit = [
 
 [package.metadata]
 requires-dist = [
+    { name = "manifold3d", specifier = ">=3.3" },
     { name = "numpy", specifier = ">=2" },
     { name = "pillow", specifier = ">=13,<14" },
     { name = "strata-python", extras = ["db", "model3d"], specifier = ">=1.2.2,<2" },

@@ -13,7 +13,7 @@ describe('Model', () => {
     await waitFor(() => expect(document.querySelector('img')).toHaveAttribute('src', '/api/models/3/still.png'))
     expect(screen.getByText('GET /api/v1/models/cushion/model.glb')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Download the GLB' })).toHaveAttribute('href', '/api/models/3/model.glb')
-    expect(screen.getByRole('link', { name: 'Other models of cushion' })).toHaveAttribute('href', '/?q=cushion')
+    expect(screen.queryByRole('link', { name: /Compare with/ })).toBeNull()
     expect(screen.getByText('65 × 20 × 50 cm')).toBeInTheDocument()
     expect(screen.getByText('Kay Lousberg')).toBeInTheDocument()
     expect(screen.getByText('pillow')).toBeInTheDocument()
@@ -52,6 +52,26 @@ describe('Model', () => {
     await user.click(screen.getByRole('radio', { name: 'Realistic' }))
     expect(picture).toHaveAttribute('href', '/api/models/3/still.png?look=realistic')
     expect(document.querySelector('img')).toHaveAttribute('src', '/api/models/3/still.png')
+  })
+
+  it('gives a lighter copy of a model that has them', async () => {
+    const { user } = openApp('/models/3')
+    await user.click(await screen.findByRole('radio', { name: 'Low' }))
+    expect(screen.getByRole('link', { name: 'Download the GLB' })).toHaveAttribute('href', '/api/models/3/model.glb?detail=low')
+    expect(screen.getByRole('link', { name: 'Download this picture' })).toHaveAttribute('href', '/api/models/3/still.png?detail=low')
+    expect(screen.getByRole('link', { name: 'OBJ' })).toHaveAttribute('href', '/api/models/3/export?format=obj&detail=low')
+    expect(screen.getByRole('link', { name: 'Quake 2 player' })).toHaveAttribute(
+      'href',
+      '/api/models/3/export?format=md2&kind=player&detail=low',
+    )
+    expect(screen.getByText('GET /api/v1/models/cushion/model.glb?detail=low')).toBeInTheDocument()
+    expect(within(screen.getByLabelText('About this model')).getByText('Triangles').parentElement).toHaveTextContent('24')
+  })
+
+  it('shows a model without levels as it was made, whatever the address asks', async () => {
+    openApp('/models/1?detail=low')
+    expect(await screen.findByRole('link', { name: 'Download the GLB' })).toHaveAttribute('href', '/api/models/1/model.glb')
+    expect(screen.queryByRole('radio', { name: 'Low' })).toBeNull()
   })
 
   it('approves one that waits', async () => {

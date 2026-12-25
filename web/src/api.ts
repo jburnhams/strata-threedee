@@ -17,6 +17,9 @@ export type ModelSummary = Schema<'ModelSummary'>
 export type ModelDetail = Schema<'ModelDetail'>
 export type ModelPage = Schema<'Page_ModelSummary_'>
 export type Facets = Schema<'Facets'>
+export type Candidate = Schema<'Candidate'>
+export type Contested = Schema<'Contested'>
+export type Level = Schema<'LevelOut'>['level']
 export type Status = ModelSummary['status']
 export type Action = Schema<'DecisionIn'>['action']
 /** `GET /api/system`: strata-python's SystemInfo plus this app's own numbers (src/threedee/system.py AppNumbers),
@@ -31,12 +34,32 @@ export const keys = {
   models: ['models'],
   facets: ['models', 'facets'],
   model: (id: number) => ['models', 'one', id],
+  candidates: (id: number) => ['models', 'candidates', id],
+  contested: ['models', 'contested'],
 } as const
 
+/** `path?key=value`, leaving out what is the server's default. */
+function withQuery(path: string, asked: Record<string, string>): string {
+  const query = Object.entries(asked)
+    .filter(([, value]) => value)
+    .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
+  return query.length ? `${path}?${query.join('&')}` : path
+}
+
+const detailAsked = (level: Level) => (level === 'full' ? '' : level)
+
 /** A model's file and its picture: the bytes behind an id never change, so the browser may keep both. */
-export const glbUrl = (id: number) => api.url(`/api/models/${id}/model.glb`)
-export const stillUrl = (id: number, look: Look = 'standard') =>
-  api.url(`/api/models/${id}/still.png${look === 'standard' ? '' : `?look=${look}`}`)
+export const glbUrl = (id: number, level: Level = 'full') =>
+  api.url(withQuery(`/api/models/${id}/model.glb`, { detail: detailAsked(level) }))
+export const stillUrl = (id: number, look: Look = 'standard', level: Level = 'full') =>
+  api.url(withQuery(`/api/models/${id}/still.png`, { look: look === 'standard' ? '' : look, detail: detailAsked(level) }))
+
+/** How much of a model to have: all of it, or a copy with fewer triangles. */
+export const levels = [
+  { value: 'full', label: 'Full' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'low', label: 'Low' },
+] as const
 
 /** The ways a model is drawn, in the viewer and as a picture. The first is the one a page opens on. */
 export const looks = [
@@ -50,13 +73,21 @@ export type Look = (typeof looks)[number]['value']
 export type Exported = 'player' | 'monster' | 'obj'
 
 /** A zip of a model as another program's files: a Quake 2 player or monster, or OBJ. */
-export const exportUrl = (id: number, as: Exported) =>
-  api.url(`/api/models/${id}/export?${as === 'obj' ? 'format=obj' : `format=md2&kind=${as}`}`)
+export const exportUrl = (id: number, as: Exported, level: Level = 'full') =>
+  api.url(
+    withQuery(`/api/models/${id}/export`, {
+      format: as === 'obj' ? 'obj' : 'md2',
+      kind: as === 'obj' ? '' : as,
+      detail: detailAsked(level),
+    }),
+  )
 
-/** The path another app asks for this model by: its name, and its variant when it has one. */
-export function namedPath(m: Pick<ModelSummary, 'name' | 'variant'>): string {
-  const variant = m.variant ? `?variant=${encodeURIComponent(m.variant)}` : ''
-  return `/api/v1/models/${encodeURIComponent(m.name)}/model.glb${variant}`
+/** The path another app asks for this model by: its name, its variant when it has one, and a lighter level. */
+export function namedPath(m: Pick<ModelSummary, 'name' | 'variant'>, level: Level = 'full'): string {
+  return withQuery(`/api/v1/models/${encodeURIComponent(m.name)}/model.glb`, {
+    variant: m.variant,
+    detail: detailAsked(level),
+  })
 }
 
 /** "carrot, chopped": what a model is, in one line. */

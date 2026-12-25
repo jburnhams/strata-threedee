@@ -17,6 +17,7 @@ from strata_python.contracts import ApiModel, Page
 from strata_python.files import write_bytes_atomic
 from strata_python.model3d import gltf
 
+from threedee import detail as levels
 from threedee import realistic, settings, thumbs
 from threedee.models import Concept, Decision, Model, Pack
 
@@ -39,6 +40,39 @@ class ModelSummary(ApiModel):
     category: str
     status: Status
     pack: str
+
+
+class LevelOut(ApiModel):
+    """One level of detail a model can be had at."""
+
+    level: levels.Level
+    triangles: int
+    size_bytes: int
+
+
+class Candidate(ModelSummary):
+    """One of the models of a thing, with what tells it from the others."""
+
+    preferred: bool
+    answers: bool
+    triangles: int
+    size_bytes: int
+    width: float
+    height: float
+    depth: float
+    real_size: bool
+    author: str
+    pack_title: str
+
+
+class Contested(ApiModel):
+    """A thing with more than one model to choose between."""
+
+    name: str
+    category: str
+    models: int
+    waiting: int
+    ids: list[int]  # the models, best first: what to show of it
 
 
 class ModelDetail(ModelSummary):
@@ -64,6 +98,7 @@ class ModelDetail(ModelSummary):
     licence: str
     created: datetime.datetime
     decisions: list[DecisionOut]
+    levels: list[LevelOut]  # empty when there is only the model as it was made
 
 
 class PackOut(ApiModel):
@@ -195,7 +230,90 @@ def detail(db: Session, model_id: int) -> ModelDetail:
         licence=p.licence,
         created=as_utc(m.created),
         decisions=MODELS.decisions(db, m.id),
+        levels=_levels(m),
     )
+
+
+def _levels(m: Model) -> list[LevelOut]:
+    """The levels a model can be had at, made now if they never were. Not an error when its file is missing or a
+    simplifier cannot help: the page is then about the model as it is."""
+    try:
+        if not levels.plain(gltf.split_glb(_bytes(glb_path(m.sha256)))[0]):
+            return []
+        out = [LevelOut(level="full", triangles=m.triangles, size_bytes=m.size_bytes)]
+        for level in levels.LEVELS:
+            data = _bytes(glb_path(m.sha256, level))
+            out.append(LevelOut(level=level, triangles=gltf.Glb(data).triangles, size_bytes=len(data)))
+    except (KeyError, gltf.ModelError):
+        return []
+    return out
+
+
+def _bytes(path: str) -> bytes:
+    with open(path, "rb") as f:
+        return f.read()
+
+
+# The order candidates are shown in: what an app is given first, then what waits for a decision.
+_ORDER = {"approved": 0, "candidate": 1, "rejected": 2, "superseded": 3}
+
+
+def _open_rows(db: Session) -> list[tuple[Model, Concept, Pack]]:
+    """Every model that is still a choice (a superseded one is an older copy of another), with its concept and pack."""
+    s = select(Model, Concept, Pack).join(Concept, Concept.id == Model.concept_id).join(Pack, Pack.id == Model.pack_id)
+    return [(m, c, p) for m, c, p in db.execute(s.where(Model.status != "superseded"))]
+
+
+def _ranked(rows: list[tuple[Model, Concept, Pack]]) -> list[tuple[Model, Concept, Pack]]:
+    return sorted(rows, key=lambda r: (_ORDER[r[0].status], not r[0].preferred, r[0].tags, r[0].id))
+
+
+def candidates(db: Session, model_id: int) -> list[Candidate]:
+    """The models of the same thing as this one, itself among them."""
+    m = _get(db, model_id)
+    c = db.get_one(Concept, m.concept_id)
+    mine = set(MODELS.same(db, c))
+    rows = [r for r in _open_rows(db) if r[1].id in mine or r[0].id == m.id]
+    given = {tags: MODELS.best(db, c, tags) for tags in {r[0].tags for r in rows}}
+    return [
+        Candidate(
+            **_summary(row, concept, pack).model_dump(),
+            preferred=row.preferred,
+            answers=(best := given[row.tags]) is not None and best.id == row.id,
+            triangles=row.triangles,
+            size_bytes=row.size_bytes,
+            width=row.width,
+            height=row.height,
+            depth=row.depth,
+            real_size=row.real_size,
+            author=row.author,
+            pack_title=pack.title,
+        )
+        for row, concept, pack in _ranked(rows)
+    ]
+
+
+def contested(db: Session) -> list[Contested]:
+    """The things with more than one model that is approved or waiting, those with most waiting first."""
+    things: dict[object, list[tuple[Model, Concept, Pack]]] = {}
+    for row in _open_rows(db):
+        if row[0].status != "rejected":
+            things.setdefault(MODELS.of(row[1]).id, []).append(row)
+    out: list[Contested] = []
+    for rows in things.values():
+        if len(rows) < 2:
+            continue
+        said = MODELS.of(rows[0][1])
+        out.append(
+            Contested(
+                name=said.name,
+                category=said.category,
+                models=len(rows),
+                waiting=sum(r[0].status == "candidate" for r in rows),
+                ids=[r[0].id for r in _ranked(rows)],
+            )
+        )
+    return sorted(out, key=lambda t: (-t.waiting, t.name))
 
 
 def facets(db: Session) -> Facets:
@@ -229,15 +347,23 @@ def decide(db: Session, model_id: int, action: Action, note: str = "") -> ModelD
     return detail(db, model_id)
 
 
-def glb_path(sha256: str) -> str:
-    """The model's file. KeyError (a 404) when the record outlived it: the folder was not restored with the database."""
+def glb_path(sha256: str, level: levels.Level = "full") -> str:
+    """The model's file, or a lighter copy of it, made the first time it is asked for. KeyError (a 404) when the record
+    outlived the file: the folder was not restored with the database. ValueError for a level a model does not have."""
     path = settings.files().path(sha256, ".glb")
     if not os.path.isfile(path):
         raise KeyError("The model's file is not in the library's folder; import its pack again.")
-    return path
+    if level == "full":
+        return path
+    lighter = os.path.join(settings.stills(), f"{sha256}-detail{levels.VERSION}-{level}.glb")
+    if not os.path.isfile(lighter):
+        write_bytes_atomic(lighter, levels.lighten(_bytes(path), level))
+    return lighter
 
 
-def still_path(sha256: str, look: thumbs.Look = "standard", size: int | None = None) -> str:
+def still_path(
+    sha256: str, look: thumbs.Look = "standard", size: int | None = None, level: levels.Level = "full"
+) -> str:
     """The model's picture in one look, drawn the first time it is asked for. ValueError when a realistic one is asked
     for and there is no Blender to draw it. `size` is the side in pixels, the look's own when not given."""
     usual = realistic.SIZE if look == "realistic" else thumbs.SIZE
@@ -245,15 +371,16 @@ def still_path(sha256: str, look: thumbs.Look = "standard", size: int | None = N
     if not MIN_SIZE <= size <= usual:
         raise ValueError(f"A {look} picture is {MIN_SIZE} to {usual} pixels; not {size}.")
     suffix = "" if look == "standard" else f"-{look}"
+    if level != "full":
+        suffix += f"-detail{levels.VERSION}-{level}"
     suffix += "" if size == usual else f"-{size}"
     path = os.path.join(settings.stills(), f"{sha256}-v{thumbs.VERSION}{suffix}.png")
     if not os.path.isfile(path):
-        source = glb_path(sha256)
+        source = glb_path(sha256, level)
         if look == "realistic":
             write_bytes_atomic(path, realistic.draw(source, size))
         else:
-            with open(source, "rb") as f:
-                write_bytes_atomic(path, thumbs.draw(gltf.Glb(f.read()), size, look=look))
+            write_bytes_atomic(path, thumbs.draw(gltf.Glb(_bytes(source)), size, look=look))
     return path
 
 

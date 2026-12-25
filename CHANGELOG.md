@@ -4,11 +4,24 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-25
 
+**Levels of detail, and candidates side by side.** Asked: export the USDCraft assets at different levels of complexity, with the choice in the UI, and show and compare several candidates for one concept.
+
+- **new** `src/threedee/detail.py`: medium and low copies of a plain model (no textures, skins or vertex colours), made with `manifold3d` when first asked for and kept beside the stills. Parts, joints, physics and movements are unchanged. Over the 50 USDCraft assets: 1,070,000 triangles in full, 201,000 medium, 135,000 low. A shape that is not a closed solid (the bathtub, most of the crutch) is kept as it is.
+- `src/threedee/library.py`, `export.py`, `server/app.py`: `detail=medium|low` on a model's file, still and export (also under `/api/v1/`, by name, concept id or model id), `levels` on a model, `GET /api/models/{id}/candidates`, `GET /api/compare`. `pyproject.toml`, `uv.lock`: `manifold3d` is now a server dependency.
+- `web/`: a Detail switch on the model page; **new** `CompareScreen.tsx` (views turn together) and `ContestedScreen.tsx`, a Compare entry in the navigation, and "Compare with N others" in place of the model page's "Other models of" link. Newer strata-react, for `ModelViewer`'s shared view and `ReviewActions quiet`. Mocks, tests, stories, visual routes and baselines.
+- **new** `tests/unit/test_detail.py`; `README.md`.
+
 **The ten moving models, and a much faster kit.** Asked: bring the agent's moving models in as candidates, and see why they build so slowly.
 
 - **new** `movers/` (ten programs and `build.py`) and `src/threedee/packs/movers.toml`: a pack that waits for review. The laptop, scissors and wheelbarrow are rewritten without generators or CadQuery.
 - `modelkit/testing.py`, `modelkit/glb.py`: each shape's collision tree and smoothed surface are worked out once, and normals without scipy. The office chair's build fell from 227 s to 9 s, the desk fan's from 23 s to 8 s.
 - **new** `tests/integration/test_movers.py`; `tests/unit/test_importer.py`.
+
+**A model program can be built at three levels of detail.** Jonathan: generated model programs keep the ability to output different levels.
+
+- `modelkit/__main__.py`: `build(detail="full")` is optional for a program; a full build also builds and checks medium and low (same parts, joints and tests) and writes `medium.glb`, `low.glb`; `--detail`.
+- `modelkit/shapes.py`: segment arguments for `box` bevels, `sphere`, `capsule` and `torus`.
+- `modelkit/README.md`, `tests/unit/test_modelkit.py`.
 
 **The model kit runs in eryx.** Asked: rather than a second sandbox in strata-agent, build the kit's packages for eryx (WebAssembly), which has no scipy, bz2 or OpenCascade.
 

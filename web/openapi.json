@@ -1,6 +1,138 @@
 {
  "components": {
   "schemas": {
+   "Candidate": {
+    "description": "One of the models of a thing, with what tells it from the others.",
+    "properties": {
+     "answers": {
+      "title": "Answers",
+      "type": "boolean"
+     },
+     "author": {
+      "title": "Author",
+      "type": "string"
+     },
+     "category": {
+      "title": "Category",
+      "type": "string"
+     },
+     "depth": {
+      "title": "Depth",
+      "type": "number"
+     },
+     "height": {
+      "title": "Height",
+      "type": "number"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "pack": {
+      "title": "Pack",
+      "type": "string"
+     },
+     "pack_title": {
+      "title": "Pack Title",
+      "type": "string"
+     },
+     "preferred": {
+      "title": "Preferred",
+      "type": "boolean"
+     },
+     "real_size": {
+      "title": "Real Size",
+      "type": "boolean"
+     },
+     "size_bytes": {
+      "title": "Size Bytes",
+      "type": "integer"
+     },
+     "status": {
+      "enum": [
+       "candidate",
+       "approved",
+       "rejected",
+       "superseded"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "triangles": {
+      "title": "Triangles",
+      "type": "integer"
+     },
+     "variant": {
+      "title": "Variant",
+      "type": "string"
+     },
+     "width": {
+      "title": "Width",
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "variant",
+     "category",
+     "status",
+     "pack",
+     "preferred",
+     "answers",
+     "triangles",
+     "size_bytes",
+     "width",
+     "height",
+     "depth",
+     "real_size",
+     "author",
+     "pack_title"
+    ],
+    "title": "Candidate",
+    "type": "object"
+   },
+   "Contested": {
+    "description": "A thing with more than one model to choose between.",
+    "properties": {
+     "category": {
+      "title": "Category",
+      "type": "string"
+     },
+     "ids": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Ids",
+      "type": "array"
+     },
+     "models": {
+      "title": "Models",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "waiting": {
+      "title": "Waiting",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "name",
+     "category",
+     "models",
+     "waiting",
+     "ids"
+    ],
+    "title": "Contested",
+    "type": "object"
+   },
    "DecisionIn": {
     "properties": {
      "action": {
@@ -157,6 +289,35 @@
     "title": "HTTPValidationError",
     "type": "object"
    },
+   "LevelOut": {
+    "description": "One level of detail a model can be had at.",
+    "properties": {
+     "level": {
+      "enum": [
+       "full",
+       "medium",
+       "low"
+      ],
+      "title": "Level",
+      "type": "string"
+     },
+     "size_bytes": {
+      "title": "Size Bytes",
+      "type": "integer"
+     },
+     "triangles": {
+      "title": "Triangles",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "level",
+     "triangles",
+     "size_bytes"
+    ],
+    "title": "LevelOut",
+    "type": "object"
+   },
    "ModelDetail": {
     "description": "One model with where it came from and what is in it.",
     "properties": {
@@ -206,6 +367,13 @@
      "id": {
       "title": "Id",
       "type": "integer"
+     },
+     "levels": {
+      "items": {
+       "$ref": "#/components/schemas/LevelOut"
+      },
+      "title": "Levels",
+      "type": "array"
      },
      "licence": {
       "title": "Licence",
@@ -307,7 +475,8 @@
      "pack_title",
      "licence",
      "created",
-     "decisions"
+     "decisions",
+     "levels"
     ],
     "title": "ModelDetail",
     "type": "object"
@@ -612,6 +781,28 @@
  },
  "openapi": "3.1.0",
  "paths": {
+  "/api/compare": {
+   "get": {
+    "operationId": "get_compare_api_compare_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Contested"
+         },
+         "title": "Response Get Compare Api Compare Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Compare"
+   }
+  },
   "/api/health": {
    "get": {
     "operationId": "get_health_api_health_get",
@@ -793,6 +984,49 @@
     "summary": "Get Model"
    }
   },
+  "/api/models/{model_id}/candidates": {
+   "get": {
+    "operationId": "get_candidates_api_models__model_id__candidates_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "model_id",
+      "required": true,
+      "schema": {
+       "title": "Model Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Candidate"
+         },
+         "title": "Response Get Candidates Api Models  Model Id  Candidates Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Candidates"
+   }
+  },
   "/api/models/{model_id}/decision": {
    "post": {
     "operationId": "post_decision_api_models__model_id__decision_post",
@@ -915,6 +1149,21 @@
        ],
        "title": "Height"
       }
+     },
+     {
+      "in": "query",
+      "name": "detail",
+      "required": false,
+      "schema": {
+       "default": "full",
+       "enum": [
+        "full",
+        "medium",
+        "low"
+       ],
+       "title": "Detail",
+       "type": "string"
+      }
      }
     ],
     "responses": {
@@ -954,6 +1203,21 @@
       "schema": {
        "title": "Model Id",
        "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "detail",
+      "required": false,
+      "schema": {
+       "default": "full",
+       "enum": [
+        "full",
+        "medium",
+        "low"
+       ],
+       "title": "Detail",
+       "type": "string"
       }
      }
     ],
@@ -1026,6 +1290,21 @@
         }
        ],
        "title": "Size"
+      }
+     },
+     {
+      "in": "query",
+      "name": "detail",
+      "required": false,
+      "schema": {
+       "default": "full",
+       "enum": [
+        "full",
+        "medium",
+        "low"
+       ],
+       "title": "Detail",
+       "type": "string"
       }
      }
     ],
@@ -1221,6 +1500,21 @@
        "title": "Variant",
        "type": "string"
       }
+     },
+     {
+      "in": "query",
+      "name": "detail",
+      "required": false,
+      "schema": {
+       "default": "full",
+       "enum": [
+        "full",
+        "medium",
+        "low"
+       ],
+       "title": "Detail",
+       "type": "string"
+      }
      }
     ],
     "responses": {
@@ -1303,6 +1597,21 @@
        ],
        "title": "Size"
       }
+     },
+     {
+      "in": "query",
+      "name": "detail",
+      "required": false,
+      "schema": {
+       "default": "full",
+       "enum": [
+        "full",
+        "medium",
+        "low"
+       ],
+       "title": "Detail",
+       "type": "string"
+      }
      }
     ],
     "responses": {
@@ -1382,6 +1691,21 @@
        "title": "Model Id",
        "type": "integer"
       }
+     },
+     {
+      "in": "query",
+      "name": "detail",
+      "required": false,
+      "schema": {
+       "default": "full",
+       "enum": [
+        "full",
+        "medium",
+        "low"
+       ],
+       "title": "Detail",
+       "type": "string"
+      }
      }
     ],
     "responses": {
@@ -1453,6 +1777,21 @@
         }
        ],
        "title": "Size"
+      }
+     },
+     {
+      "in": "query",
+      "name": "detail",
+      "required": false,
+      "schema": {
+       "default": "full",
+       "enum": [
+        "full",
+        "medium",
+        "low"
+       ],
+       "title": "Detail",
+       "type": "string"
       }
      }
     ],
@@ -1555,6 +1894,21 @@
        ],
        "title": "Height"
       }
+     },
+     {
+      "in": "query",
+      "name": "detail",
+      "required": false,
+      "schema": {
+       "default": "full",
+       "enum": [
+        "full",
+        "medium",
+        "low"
+       ],
+       "title": "Detail",
+       "type": "string"
+      }
      }
     ],
     "responses": {
@@ -1654,6 +2008,21 @@
        "title": "Variant",
        "type": "string"
       }
+     },
+     {
+      "in": "query",
+      "name": "detail",
+      "required": false,
+      "schema": {
+       "default": "full",
+       "enum": [
+        "full",
+        "medium",
+        "low"
+       ],
+       "title": "Detail",
+       "type": "string"
+      }
      }
     ],
     "responses": {
@@ -1735,6 +2104,21 @@
         }
        ],
        "title": "Size"
+      }
+     },
+     {
+      "in": "query",
+      "name": "detail",
+      "required": false,
+      "schema": {
+       "default": "full",
+       "enum": [
+        "full",
+        "medium",
+        "low"
+       ],
+       "title": "Detail",
+       "type": "string"
       }
      }
     ],

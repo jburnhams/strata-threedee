@@ -58,6 +58,21 @@ Every model is also checked for: parts in pieces that do not touch, parts floati
 parts running into each other at rest or through a joint's travel, not standing on the floor, and over 40,000
 triangles.
 
+## Levels of detail
+
+A program may declare `build(detail="full")` and take `"full"`, `"medium"` or `"low"`: fewer curve segments, plainer
+bevels and small decoration left out, with the same parts and joints and the same tests passing. A full build also
+builds and checks the other two (`medium.glb`, `low.glb`); `--detail low` builds just that one as `model.glb`.
+
+```python
+def build(detail="full"):
+    sides = {"full": 48, "medium": 24, "low": 10}[detail]
+    cylinder(0.05, 0.2, sections=sides)
+```
+
+`cylinder`, `tube` and `lathe` take `sections`, as do `capsule` and `torus` (`major_sections`, `minor_sections`);
+`sphere` and a `box` bevel take `subdivisions`.
+
 ## The GLB
 
 A node per part, nested as the joints hang them, with its mass; under it a node per shape, which collides as its

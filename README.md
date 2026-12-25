@@ -4,6 +4,10 @@ The strata apps' library of 3D models. It holds openly licensed models under pla
 
 Today it has 1,390 low-detail models, all CC0 (most built by its own scripts, [made/](made/README.md)): food, kitchen, furniture, street, vehicles, animals and plants. Another 50 are chosen assets of NVIDIA's [USDCraft-10K](https://huggingface.co/datasets/nvidia/USDCraft-10K) (Apache 2.0), many with joints, which wait for a person to approve them. A new model can also be written as a program and checked by [modelkit/](modelkit/README.md). Models made by agents and whole scenes come next: [docs/implementation-plan.md](docs/implementation-plan.md).
 
+## Levels of detail and comparing
+
+A model with no textures or skeleton (ours from the kit, and the USDCraft ones) can be had lighter: `?detail=medium` or `low` on its file, still or export, or the Detail switch on its page. The Compare page shows every model of one thing side by side.
+
 ## Export (Quake 2, OBJ)
 
 A model's page has download buttons, and the command line does the same with more choices:

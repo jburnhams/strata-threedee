@@ -70,3 +70,13 @@ def test_a_merged_concept_id_still_finds_the_model(stocked: TestClient, taxonomy
             model.status = "rejected"
         s.commit()
     assert stocked.get(f"/api/v1/concepts/{car['concept_id']}/meta").status_code == 200
+
+
+def test_an_id_takes_a_level_of_detail(stocked: TestClient) -> None:
+    meta = stocked.get("/api/v1/models/car/meta").json()
+    for path in (f"/api/v1/concepts/{meta['concept_id']}", f"/api/v1/instances/{meta['id']}"):
+        for file in ("model.glb", "still.png"):
+            assert stocked.get(f"{path}/{file}", params={"detail": "full"}).status_code == 200
+            # The stock models are textured, so they have no lighter copy and say so.
+            assert stocked.get(f"{path}/{file}", params={"detail": "low"}).status_code == 400
+            assert stocked.get(f"{path}/{file}", params={"detail": "tiny"}).status_code == 422
