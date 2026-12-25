@@ -4,6 +4,12 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-25
 
+**Models for the new concepts** — strata-taxonomy gave more key-concept words a concept of their own.
+
+- **new** `made/models/km_new_words.py`: letter, knife, pin, suitcase, uniform, helmet, chocolate, pea, sausage, cart,
+  puzzle, planet, island and dinosaur.
+- `src/threedee/packs/made.toml`: lists them.
+
 **More key-concept models** — asked: see which other key concepts have no asset and add them.
 
 - **new** `made/models/km_actions.py`, `km_people.py`, `km_things.py`, `km_world.py`, `km_more.py`: models for the
