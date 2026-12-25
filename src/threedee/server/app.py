@@ -63,7 +63,9 @@ class DecisionIn(BaseModel):
 def _zipped(s: Session, model_id: int, format: str, options: Options) -> Response:
     out = export.of_model(s, model_id, format, options)
     name = options.name or export.slug(library.detail(s, model_id).name)
-    headers = {"Content-Disposition": f'attachment; filename="{name}-{format}.zip"'}
+    # The kind, not the format: this name wins over the page's `download`, and a player and a monster must not collide.
+    suffix = options.kind if format == "md2" else format
+    headers = {"Content-Disposition": f'attachment; filename="{name}-{suffix}.zip"'}
     return Response(out.zip(), media_type=ZIP, headers=headers)
 
 
