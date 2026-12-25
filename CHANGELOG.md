@@ -2,6 +2,14 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-25 (errors stay where they happen)
+
+**`RouteError` on the root route (branch `claude/project-thread-738ib8`)**
+Jonathan: apps should not die on one error.
+
+- strata-react (already 3.12.0 on main) contains a render error to its own section and shows a notice with details.
+- `web/src/routes.tsx`: `RouteError` as the root `errorElement`.
+
 ## 2026-12-25
 
 **Level of detail chosen by use.** Asked: web viewing gets medium, server rendering can use full.
