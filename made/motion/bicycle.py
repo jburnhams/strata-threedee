@@ -26,9 +26,9 @@ import bpy  # noqa: E402
 import kit  # noqa: E402
 from kit import box, cyl, rod, torus  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
+from strata_python.model3d import gltf  # noqa: E402
 from vehicle_1 import loft  # noqa: E402
 
-from strata_python.model3d import gltf  # noqa: E402
 from threedee.real import PHYSICS, SHAPES  # noqa: E402
 
 TYRE, GREY, DARK, LIGHT, TEAL = "#2b2b2b", "#9a9a9a", "#454545", "#cfcfcf", "#3f98a6"
