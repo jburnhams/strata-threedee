@@ -7,3 +7,35 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 **A look switch on the model page.** Standard, realistic, toon or flat in the viewer, kept in the address, with the picture to download.
 - `web/src/screens/ModelScreen.tsx`, `web/src/api.ts`, `web/tests/integration/ModelScreen.test.tsx`, baselines; `strata-react` 3.7.
 
+**Player and monster downloads get their own names** — both were saved as `<name>-md2.zip`, because the server's filename overrides the page's.
+
+- `src/threedee/server/app.py`: an MD2 zip is named by kind (`-player`, `-monster`, `-model`); `tests/unit/test_export.py`.
+
+**Export to Quake 2 and OBJ** — Jonathan: add Quake 2 model export for players and monsters, as part of general export, with the common code in strata-python.
+
+- **new** `src/threedee/export.py`, `tests/unit/test_export.py`: a model as `strata_python.model3d`'s formats; the `quake2_palette` setting in `settings.py`.
+- `cli.py`: `export`. `server/app.py`: `/api/models/{id}/export` and `/api/v1/models/{name}/export`. `web/src/screens/ModelScreen.tsx`, `api.ts`: three download buttons.
+- `src/threedee/gltf.py` and its test moved to strata-python (1.2.2), so the imports and `pyproject.toml` changed; `made/build.py` and `made/README.md` too, as the model builder reads GLB.
+- `README.md`, `AGENTS.md`, `tests/README.md`, `tests/unit/README.md`, `web/openapi.json`, `web/src/api.generated.ts`.
+
+**Pictures of a model in four looks.** Asked: different rendering options, from super realistic to flattened 2D.
+- `src/threedee/thumbs.py`: `toon` and `flat` beside the standard still, with an ink outline; standard is unchanged.
+- **new** `src/threedee/realistic.py`, `src/threedee/blender/render.py`: a path-traced picture (Cycles, on the CPU) by a Python named in `THREEDEE_BLENDER_PYTHON`.
+- `src/threedee/library.py`, `server/app.py`, `cli.py`: `still.png?look=` and `threedee picture NAME --look`.
+- Tests in `tests/unit/`; `web/openapi.json` and the generated types; README, design and plan.
+
+**Real sizes, draft-spec physics and rigged animals** — Jonathan: use the draft glTF physics spec, give the assets
+correct scale, and import riggings for the ones we have.
+
+- **new** `src/threedee/sizes.txt`: the real size in metres and weight of every model in every pack. These are typical
+  values written by Claude from general knowledge, not measured; a wrong one is a one-line fix.
+- **new** `src/threedee/real.py`: scales a model to that size, stands it on the floor, and writes
+  `KHR_implicit_shapes` and the draft `KHR_physics_rigid_bodies` (mass, a box or sphere collider, a surface). Neither
+  is listed as required, so viewers that do not know them are unaffected.
+- `src/threedee/packs/low-poly.toml`: 19 animals, fish and dinosaurs now come from the same maker's rigged, animated
+  versions (CC0), through a new per-model `url` pinned to a commit. The bee's rigged copy has broken weights, so it
+  stays still; so do the llama, pug, zebra, bat, dragon and robot, for which no rigged copy was found.
+- `src/threedee/gltf.py`: measures and draws rigged models where their joints put them.
+- `src/threedee/importer.py`: applies the sizes; a replaced model keeps the concept a person gave it and, if it was
+  waiting, keeps waiting (before, its new version was approved).
+- Tests in `tests/unit/test_real.py` (**new**) and `test_importer.py`.
