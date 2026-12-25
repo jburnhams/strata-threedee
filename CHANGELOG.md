@@ -6,6 +6,15 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 **A model's movements play on its page.** Asked: motion for the models. `web/package.json` and `web/package-lock.json` take strata-react 3.8.0, whose `ModelViewer` lists a file's animation clips; no app code changes.
 
+**A model kit of our own, and 50 USDCraft-10K assets for review** — Jonathan: take USDCraft's approach, libraries and assets, not its SDK, and have our own agent write models.
+
+- **new** `modelkit/` (`README.md`, `model.py`, `shapes.py`, `testing.py`, `glb.py`, `lite.py`, `look.py`, `examples/`, `__main__.py`): a model as a Python program, built, checked and written to a GLB with mass, convex hull colliders, joints, a `move` clip and a `vehicle` record for a player; `lite.glb` is a simplified copy for a browser.
+- `src/threedee/thumbs.py`: `draw` takes another camera.
+- **new** `assets/` (`usd.py`, `fetch.py`, `picks.toml`): chosen dataset assets, pinned by commit and SHA-256, converted from OpenUSD.
+- **new** `src/threedee/packs/usdcraft.toml`; `src/threedee/importer.py`: Apache-2.0 is accepted, a pack may be `review` (filed as candidates) and `own_physics` (not resized).
+- `made/manifest.py`: a pack waiting for review takes no name from our own pack.
+- `pyproject.toml`, `uv.lock`: the `kit` dependency group (cadquery, manifold3d, python-fcl, scipy, trimesh, usd-core, networkx); `modelkit` and `assets` are linted.
+- **new** `tests/unit/test_modelkit.py`, `tests/unit/test_assets.py`; `test_importer.py`, `test_real.py`; `NOTICE`, `README.md`, `AGENTS.md`.
 
 **The bicycle in parts, so that it can move.** Asked: try physics and make the bicycle work fully, then keep it.
 

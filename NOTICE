@@ -1,9 +1,15 @@
-The models imported by the packs in src/threedee/packs, all CC0 1.0 (no credit is required; these are given anyway):
+The models imported by the packs in src/threedee/packs. These are CC0 1.0 (no credit is required; these are given anyway):
 
 - KayKit City Builder Bits, Furniture Bits and Restaurant Bits, by Kay Lousberg (https://github.com/KayKit-Game-Assets)
 - Models by Kenney (https://kenney.nl) and Quaternius (https://quaternius.com), collected in
   https://github.com/mintdotgg/free-low-poly-models
 
 Four of them are also in web/src/mocks/files.ts, as the test and Storybook sample.
+
+The `usdcraft` pack is built from USDCraft-10K by NVIDIA (https://huggingface.co/datasets/nvidia/USDCraft-10K),
+Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0): converted from OpenUSD to GLB.
+
+modelkit/ takes its approach (a model as a program that is compiled, checked and repaired) from USDCraft
+(https://github.com/NVlabs/USDCraft, Apache-2.0).
 
 Structure, build configuration and test harness from python-app-template.

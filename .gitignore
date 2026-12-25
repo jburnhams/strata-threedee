@@ -19,3 +19,4 @@ web/dist-visual/
 web/tests/visual/output/
 dist/
 web/.storybook/storybook.lock
+build/

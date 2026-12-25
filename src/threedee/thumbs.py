@@ -75,8 +75,10 @@ def _light(normals: Floats) -> Floats:
     return 0.38 + 0.08 * normals[:, 1] + 0.55 * np.clip(normals @ _sun(), 0, None)
 
 
-def draw(model: Glb, size: int = SIZE, look: Drawn = "standard") -> bytes:
-    """The model as a square PNG on a transparent ground."""
+def draw(
+    model: Glb, size: int = SIZE, look: Drawn = "standard", view: tuple[Floats, Floats, Floats] | None = None
+) -> bytes:
+    """The model as a square PNG on a transparent ground; `view` (`camera`'s) in place of the standard one."""
     everything = np.concatenate([s.points[s.faces].reshape(-1, 3) for s in model.surfaces if len(s.faces)])
     middle = (everything.min(axis=0) + everything.max(axis=0)) / 2
     radius = float(np.linalg.norm(everything - middle, axis=1).max()) or 1.0
@@ -86,7 +88,7 @@ def draw(model: Glb, size: int = SIZE, look: Drawn = "standard") -> bytes:
         extent = np.ptp(everything, axis=0)
         right, up, forward = camera(90.0 if extent[2] > extent[0] * 1.2 else 180.0, 0.0)
     else:
-        right, up, forward = camera()
+        right, up, forward = view or camera()
     distance = MARGIN * radius / math.sin(math.radians(FOV) / 2)
     side = size * SMOOTH
     scale = side / 2 / math.tan(math.radians(FOV) / 2)
