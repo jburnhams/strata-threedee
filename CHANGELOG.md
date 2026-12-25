@@ -11,6 +11,13 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `web/`: a Detail switch on the model page; **new** `CompareScreen.tsx` (views turn together) and `ContestedScreen.tsx`, a Compare entry in the navigation, and "Compare with N others" in place of the model page's "Other models of" link. Newer strata-react, for `ModelViewer`'s shared view and `ReviewActions quiet`. Mocks, tests, stories, visual routes and baselines.
 - **new** `tests/unit/test_detail.py`; `README.md`.
 
+**A vehicle can be ridden on its page.** Asked: make the bicycle work fully, and play it in the browser.
+
+- `src/threedee/library.py`: `ModelDetail.vehicle`, the kind of vehicle the model's own file declares; `web/openapi.json`, `web/src/api.generated.ts`.
+- `web/src/screens/ModelScreen.tsx`: for such a model, Look and Ride; Ride is strata-react's `ScenePlayer` with live physics, fetched only when asked for.
+- `web/package.json`, `web/package-lock.json`: the strata-react release with the player, and `@babylonjs/core`, `@babylonjs/loaders`, `@babylonjs/havok` (approved by Jonathan).
+- `tests/unit/test_library.py`, `web/tests/integration/ModelScreen.test.tsx`, `web/src/mocks/fixtures.ts`.
+
 **Models can be asked for by concept id or model id, with stills in a chosen size.** Jonathan: the asset libraries expose ids for concepts and instances, so an app such as Flashtap calls them directly.
 
 - `src/threedee/library.py`: `concept_id` in a model's details; `of_concept`, `instance`; `still_path` takes a size.

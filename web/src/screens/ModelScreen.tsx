@@ -1,6 +1,9 @@
 // The one question: "Is this the model we want, and may an app be given it?" The model itself, to turn round; what
 // was decided and the buttons that change it; then what an app asks for to get it, and where it came from.
 // The viewer brings three.js, most of a megabyte that no other screen needs, so it is loaded with this page.
+// A model whose file declares a vehicle can also be ridden: strata-react's player, on Babylon.js and Havok, loaded
+// only when somebody asks to ride.
+import havokUrl from '@babylonjs/havok/lib/esm/HavokPhysics.wasm?url'
 import { useQueryClient } from '@tanstack/react-query'
 import { lazy, Suspense } from 'react'
 import { useParams } from 'react-router'
@@ -36,6 +39,12 @@ import {
 } from '../api'
 
 const ModelViewer = lazy(() => import('strata-react/model').then(m => ({ default: m.ModelViewer })))
+const ScenePlayer = lazy(() => import('strata-react/interactive').then(m => ({ default: m.ScenePlayer })))
+
+const views = [
+  { value: 'look', label: 'Look' },
+  { value: 'ride', label: 'Ride' },
+]
 
 /** Whether an app that asks for this name is given this model, and if not, why. */
 export function describeModel(m: ModelDetail): string {
@@ -89,6 +98,8 @@ function ModelView({ m }: { m: ModelDetail }) {
     queryFn: () => api.get('/api/models/{model_id}/candidates', { path: { model_id: m.id } }),
   })
   const others = candidates.status === 'ready' ? candidates.data.filter(c => c.id !== m.id).length : 0
+  const [view] = useSearchParam<'look' | 'ride'>('view', { default: 'look', parse: raw => views.some(v => v.value === raw) })
+  const riding = m.vehicle !== '' && view === 'ride'
   // DataView puts one element between the shell's grid and these, so the gap between them is set again here.
   return (
     <div className="grid gap-8">
@@ -96,23 +107,36 @@ function ModelView({ m }: { m: ModelDetail }) {
       <div className="grid items-start gap-8 md:grid-cols-2">
         <Suspense fallback={<Skeleton className="aspect-square w-full" />}>
           <div className="grid min-w-0 gap-3">
-            <ToggleGroup label="Look" param="look" options={looks} className="justify-self-start" />
-            {/* A realistic picture takes a while to draw the first time, so the standard one stands in for it. */}
-            {m.levels.length > 0 && <ToggleGroup label="Detail" param="detail" options={levels} className="justify-self-start" />}
-            <ModelViewer
-              src={glbUrl(m.id, level)}
-              still={stillUrl(m.id, look === 'realistic' ? 'standard' : look, level)}
-              look={look}
-              label={fullName(m)}
-            />
-            <ButtonLink
-              href={stillUrl(m.id, look, level)}
-              download={`${fullName(m)}, ${look}.png`}
-              variant="outline"
-              className="justify-self-start"
-            >
-              Download this picture
-            </ButtonLink>
+            {m.vehicle !== '' && <ToggleGroup label="Show" param="view" options={views} className="justify-self-start" />}
+            {riding ? (
+              <ScenePlayer
+                src={glbUrl(m.id)}
+                label={fullName(m)}
+                havokUrl={havokUrl}
+                camera={{ yaw: 35, pitch: -18, distance: 4 }}
+                aspect={1}
+              />
+            ) : (
+              <>
+                <ToggleGroup label="Look" param="look" options={looks} className="justify-self-start" />
+                {m.levels.length > 0 && <ToggleGroup label="Detail" param="detail" options={levels} className="justify-self-start" />}
+                {/* A realistic picture takes a while to draw the first time, so the standard one stands in for it. */}
+                <ModelViewer
+                  src={glbUrl(m.id, level)}
+                  still={stillUrl(m.id, look === 'realistic' ? 'standard' : look, level)}
+                  look={look}
+                  label={fullName(m)}
+                />
+                <ButtonLink
+                  href={stillUrl(m.id, look, level)}
+                  download={`${fullName(m)}, ${look}.png`}
+                  variant="outline"
+                  className="justify-self-start"
+                >
+                  Download this picture
+                </ButtonLink>
+              </>
+            )}
           </div>
         </Suspense>
         <div className="grid gap-8">

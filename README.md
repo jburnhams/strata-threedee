@@ -55,7 +55,7 @@ A model with its own `url` in a pack is fetched from there even with `--folder`,
 | `...still.png?size=` | from 16 up to the look's own size |
 | `GET /api/v1/models/{name}/meta?variant=` | its id, size, author, licence and source, as JSON |
 
-The name may be any the thing goes by ("aeroplane" or "airplane"). With no variant the plain one is given; a name with no approved model answers 404 with a sentence. Files by id (`/api/models/{id}/model.glb`) never change, so an app that must not see a model swapped keeps the id from `meta`. In React, draw one with `ModelViewer` from `strata-react/model`.
+The name may be any the thing goes by ("aeroplane" or "airplane"). With no variant the plain one is given; a name with no approved model answers 404 with a sentence. Files by id (`/api/models/{id}/model.glb`) never change, so an app that must not see a model swapped keeps the id from `meta`. In React, draw one with `ModelViewer` from `strata-react/model`. A model whose file declares a vehicle (today the USDCraft bicycle) can also be ridden on its page, with `ScenePlayer` from `strata-react/interactive`.
 
 ## Where things are kept
 

@@ -40,6 +40,15 @@ describe('Compare', () => {
     await waitFor(() => expect(document.querySelector('img')).toHaveAttribute('src', '/api/models/1/still.png'))
   })
 
+  it('takes a view the person turns one model to', async () => {
+    const { user } = openApp('/compare/1')
+    await screen.findByRole('heading', { level: 1, name: 'Compare tree' })
+    const [first] = await screen.findAllByRole('group', { name: /^tree, / })
+    first.focus()
+    await user.keyboard('{ArrowLeft}')
+    expect(first).toHaveFocus()
+  })
+
   it('says how many wait only when some do', async () => {
     mock.models = mock.models.map(m => (m.status === 'candidate' ? { ...m, status: 'approved' as const } : m))
     openApp('/compare')
