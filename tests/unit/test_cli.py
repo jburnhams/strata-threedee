@@ -89,7 +89,8 @@ def test_a_model_is_written_out_for_quake(checkout: str, tmp_path: Path, capsys:
         with pytest.raises(SystemExit) as stopped:
             cli.main(["export", *wrong, "-o", str(out)])
         refusal = f"{stopped.value}{capsys.readouterr().err}"
-        assert said in refusal and "unrecognized arguments" not in refusal
+        assert said in refusal
+        assert "unrecognized arguments" not in refusal
 
 
 def test_a_picture_in_a_look(checkout: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):

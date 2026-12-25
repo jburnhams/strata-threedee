@@ -21,7 +21,6 @@ import numpy as np  # noqa: E402
 from mathutils import Vector  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
 from PIL import Image, ImageDraw  # noqa: E402
-
 from strata_python.model3d import gltf  # noqa: E402
 
 from threedee import thumbs  # noqa: E402
