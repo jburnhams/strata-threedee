@@ -2,6 +2,7 @@
 toward -Y. (USDCraft places each child in its joint's own frame; one frame is easier to write and to check.)"""
 
 from dataclasses import dataclass, field
+from typing import Any
 
 import numpy as np
 import trimesh
@@ -72,6 +73,8 @@ class Model:
         self.name = name
         self.parts: dict[str, Part] = {}
         self.joints: dict[str, Joint] = {}
+        # What a player needs beyond physics, written as the GLB scene's `extras.strata` (README: vehicle).
+        self.extras: dict[str, Any] = {}
 
     def part(self, name: str, mass: float) -> Part:
         if name in self.parts:

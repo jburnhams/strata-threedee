@@ -163,3 +163,17 @@ def test_a_view_of_a_joint_or_mode_there_is_not_is_refused():
         picture(two_parts(), View(mode="x"))
     with pytest.raises(ValueError, match="no views"):
         sheet(two_parts(), [])
+
+
+def test_each_shape_collides_as_its_hull_and_a_vehicle_is_named():
+    m = two_parts()
+    m.extras["vehicle"] = {"kind": "bicycle", "frame": "base"}
+    doc, _ = gltf.split_glb(export(m))
+    shapes = [n for n in doc["nodes"] if "collider" in n.get("extensions", {}).get("KHR_physics_rigid_bodies", {})]
+    assert all(
+        n["extensions"]["KHR_physics_rigid_bodies"]["collider"]["geometry"] == {"node": i, "convexHull": True}
+        for i, n in enumerate(doc["nodes"])
+        if n in shapes
+    )
+    assert len(shapes) == 2
+    assert doc["scenes"][0]["extras"]["strata"]["vehicle"]["frame"] == "base"

@@ -57,5 +57,10 @@ triangles.
 
 ## The GLB
 
-A node per part, nested as the joints hang them, mass and a box collider per shape
-(`KHR_physics_rigid_bodies`, a draft), the joints and their limits, and a `move` clip that works each joint.
+A node per part, nested as the joints hang them, with its mass; under it a node per shape, which collides as its
+convex hull (`KHR_physics_rigid_bodies`, a draft; a hollow thing is solid to physics); the joints and their limits,
+and a `move` clip that works each joint.
+
+`model.extras` is written as the scene's `extras.strata`. A player that drives a thing reads `vehicle`:
+`{kind: "bicycle", forward, frame, steer, crank, rearWheel, frontWheel, pedals, chainRatio, brakeTorque}`, where the
+names are parts and `forward` is in the GLB's axes (Y up).

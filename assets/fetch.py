@@ -12,6 +12,7 @@ import tempfile
 import tomllib
 import urllib.parse
 from pathlib import Path
+from typing import Any
 
 from strata_python.http import Http
 
@@ -27,7 +28,7 @@ def slug(name: str) -> str:
     return name.replace(" ", "-")
 
 
-def build(pick: dict[str, str], out: Path, http: Http) -> None:
+def build(pick: dict[str, Any], out: Path, http: Http) -> None:
     folder = pick["path"]
     title = folder.rsplit("/", 1)[1]
     url = f"https://huggingface.co/datasets/{REPO}/resolve/{REVISION}/{urllib.parse.quote(f'{folder}/physx/{title}.usdc')}"
@@ -38,6 +39,8 @@ def build(pick: dict[str, str], out: Path, http: Http) -> None:
         source = Path(scratch) / "asset.usdc"
         source.write_bytes(data)
         model = usd.read(source, pick["name"])
+    if "vehicle" in pick:
+        model.extras["vehicle"] = pick["vehicle"]
     (out / f"{slug(pick['name'])}.glb").write_bytes(glb.export(model))
 
 

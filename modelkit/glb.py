@@ -1,5 +1,5 @@
 """A model as one GLB: a node for each part, nested as the joints hang them, with the draft glTF physics extensions
-(KHR_physics_rigid_bodies over KHR_implicit_shapes) for mass, colliders and joints, and a `move` clip that works each
+(KHR_physics_rigid_bodies) for mass, convex hull colliders and joints, and a `move` clip that works each
 joint through its range so a viewer can show what moves."""
 
 from typing import Any
@@ -10,7 +10,7 @@ from strata_python.model3d import gltf
 
 from modelkit.model import Joint, Material, Model
 
-SHAPES, PHYSICS = "KHR_implicit_shapes", "KHR_physics_rigid_bodies"
+PHYSICS = "KHR_physics_rigid_bodies"
 SURFACE = {"staticFriction": 0.6, "dynamicFriction": 0.5, "restitution": 0.2}
 CREASE = np.radians(35)  # smoother than this is one surface, sharper is an edge
 
@@ -109,7 +109,6 @@ def export(model: Model) -> bytes:
     materials: list[dict[str, Any]] = []
     index_of: dict[Material, int] = {}
     meshes: list[dict[str, Any]] = []
-    shapes: list[dict[str, Any]] = []
     nodes: list[dict[str, Any]] = []
     node_of: dict[str, int] = {}
     # A part's node sits at its joint, so turning the node turns the part where it should.
@@ -133,37 +132,31 @@ def export(model: Model) -> bytes:
 
     for name, part in model.parts.items():
         origin = np.array(origins[name])
-        primitives: list[dict[str, Any]] = []
         children: list[int] = []
         for v in part.visuals:
             smooth = trimesh.graph.smooth_shade(v.mesh, angle=CREASE)
             points = (np.array([_up(p) for p in smooth.vertices]) - origin).astype(np.float32)
             normals = np.array([_up(n) for n in smooth.vertex_normals], dtype=np.float32)
-            primitives.append(
-                {
-                    "attributes": {
-                        "POSITION": buffer.add(points, "VEC3", 5126, bounds=True),
-                        "NORMAL": buffer.add(normals, "VEC3", 5126),
-                    },
-                    "indices": buffer.add(np.array(smooth.faces, dtype=np.uint32).reshape(-1), "SCALAR", 5125),
-                    "material": material(v.material),
-                }
-            )
-            size = np.maximum(points.max(axis=0) - points.min(axis=0), 0.001)
-            centre = (points.max(axis=0) + points.min(axis=0)) / 2
-            shapes.append({"type": "box", "box": {"size": [round(float(s), 6) for s in size]}})
+            primitive = {
+                "attributes": {
+                    "POSITION": buffer.add(points, "VEC3", 5126, bounds=True),
+                    "NORMAL": buffer.add(normals, "VEC3", 5126),
+                },
+                "indices": buffer.add(np.array(smooth.faces, dtype=np.uint32).reshape(-1), "SCALAR", 5125),
+                "material": material(v.material),
+            }
+            meshes.append({"name": v.name, "primitives": [primitive]})
+            # Each shape is its own node and collides as its convex hull, so a wheel rolls.
+            geometry = {"node": len(nodes), "convexHull": True}
             nodes.append(
                 {
-                    "name": f"collider-{v.name}",
-                    "translation": [round(float(c), 6) for c in centre],
-                    "extensions": {
-                        PHYSICS: {"collider": {"geometry": {"shape": len(shapes) - 1}, "physicsMaterial": 0}}
-                    },
+                    "name": v.name if v.name != name else f"{v.name}-shape",
+                    "mesh": len(meshes) - 1,
+                    "extensions": {PHYSICS: {"collider": {"geometry": geometry, "physicsMaterial": 0}}},
                 }
             )
             children.append(len(nodes) - 1)
-        meshes.append({"name": name, "primitives": primitives})
-        node: dict[str, Any] = {"name": name, "mesh": len(meshes) - 1, "children": children}
+        node: dict[str, Any] = {"name": name, "children": children}
         if part.mass:
             node["extensions"] = {PHYSICS: {"motion": {"mass": part.mass}}}
         node_of[name] = len(nodes)
@@ -205,12 +198,12 @@ def export(model: Model) -> bytes:
     doc: dict[str, Any] = {
         "asset": {"version": "2.0", "generator": "strata-threedee modelkit"},
         "scene": 0,
-        "scenes": [{"nodes": roots}],
+        "scenes": [{"nodes": roots, **({"extras": {"strata": model.extras}} if model.extras else {})}],
         "nodes": nodes,
         "meshes": meshes,
         "materials": materials,
-        "extensionsUsed": [SHAPES, PHYSICS],
-        "extensions": {SHAPES: {"shapes": shapes}, PHYSICS: physics},
+        "extensionsUsed": [PHYSICS],
+        "extensions": {PHYSICS: physics},
     }
     clip = _clip(buffer, model, node_of, origins)
     if clip:
