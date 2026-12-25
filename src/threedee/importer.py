@@ -177,7 +177,7 @@ def load(db: Session, slug: str, m: Manifest, read: gltf.Read) -> ImportResult:
                 pack_id=pack.id,
                 source_ref=e.file,
                 sha256=sha,
-                # A moved model's tags go with the concept it was moved to, not with the pack's name for it.
+                # The pack's variant and meaning describe the pack's name for it, so a moved model keeps the tags it had.
                 tags=live[0].tags
                 if live and live[0].concept_id != concept.id
                 else parse_tags([e.variant, *meant.split()]),

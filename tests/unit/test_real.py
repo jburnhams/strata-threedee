@@ -119,6 +119,7 @@ def test_a_skinned_mesh_inside_a_part_is_moved_to_the_root():
 def test_a_file_with_no_scene_is_fitted_from_its_parentless_nodes():
     doc, binary = gltf.split_glb(glb())
     del doc["scenes"], doc["scene"]
+    doc["nodes"] = [{"children": [1]}, doc["nodes"][0]]  # a hierarchy, which is not a loop
     fitted = real.fit(gltf.join_glb(doc, binary), real.Size("h", 2, 1))
     assert gltf.Glb(fitted).size == pytest.approx((2, 2, 2))
 
@@ -134,6 +135,14 @@ def test_joints_under_the_skinned_mesh_still_follow_the_fit():
 def test_every_set_of_joint_weights_counts():
     doc, binary = gltf.split_glb(rigged())
     attributes = doc["meshes"][0]["primitives"][0]["attributes"]
-    attributes |= {"JOINTS_1": attributes["JOINTS_0"], "WEIGHTS_1": attributes["WEIGHTS_0"]}
+    count = doc["accessors"][attributes["POSITION"]]["count"]
+    extra = bytes([1, 0, 0, 0]) * count  # the second set names the second joint, at full weight
+    doc["bufferViews"].append({"buffer": 0, "byteOffset": len(binary), "byteLength": len(extra)})
+    view = len(doc["bufferViews"]) - 1
+    doc["accessors"].append({"bufferView": view, "componentType": 5121, "count": count, "type": "VEC4"})
+    attributes |= {"JOINTS_1": len(doc["accessors"]) - 1, "WEIGHTS_1": attributes["WEIGHTS_0"]}
     doc["nodes"].append({"scale": [4, 4, 4]})
-    assert gltf.Glb(gltf.join_glb(doc, binary)).size == pytest.approx((2, 2, 2))
+    doc["nodes"][0]["children"].append(3)
+    doc["skins"][0]["joints"].append(len(doc["nodes"]) - 1)
+    doc["buffers"] = [{"byteLength": len(binary) + len(extra)}]
+    assert gltf.Glb(gltf.join_glb(doc, binary + extra)).size == pytest.approx((3, 3, 3))  # half of 2, half of 4

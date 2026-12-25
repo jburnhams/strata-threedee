@@ -197,7 +197,9 @@ class Glb:
         nodes: list[Json] = self.doc.get("nodes", [])
         scenes: list[Json] = self.doc.get("scenes", [])
         chosen: int = self.doc.get("scene", 0)
-        roots: list[int] = scenes[chosen].get("nodes", []) if scenes else list(range(len(nodes)))
+        children = {c for n in nodes for c in n.get("children", [])}
+        parentless = [i for i in range(len(nodes)) if i not in children]
+        roots: list[int] = scenes[chosen].get("nodes", []) if scenes else parentless
         todo: list[tuple[int, Floats]] = [(r, np.eye(4)) for r in roots]
         world: dict[int, Floats] = {}
         while todo:
