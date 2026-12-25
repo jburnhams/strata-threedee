@@ -4,6 +4,12 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-25
 
+**Physics on a model's page.** Jonathan: the bicycle ride as a general physics sandpit, on every object page it can be.
+
+- `web/src/screens/ModelScreen.tsx`: a Physics view, in place of Ride, for any model whose file has a body with a mass: drag, throw and toss it, work its joints, ride it if it is a vehicle (strata-react's `ScenePlayer physics`).
+- `src/threedee/library.py`: `ModelDetail.physics`; `web/openapi.json`, `web/src/api.generated.ts`, `web/src/mocks/fixtures.ts`.
+- `tests/unit/test_library.py`, `web/tests/integration/ModelScreen.test.tsx`.
+
 **Sounds with a model's movements.** Asked: make sounds available with the animations.
 
 - **new** `src/threedee/sounds.py`, the `sounds` table (`models.py` and its revision): a sound is of the thing (every model of it), for an action, with its source and licence.

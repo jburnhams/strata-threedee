@@ -581,6 +581,8 @@ export interface components {
             pack: string;
             /** Pack Title */
             pack_title: string;
+            /** Physics */
+            physics: boolean;
             /** Preferred */
             preferred: boolean;
             /** Real Size */

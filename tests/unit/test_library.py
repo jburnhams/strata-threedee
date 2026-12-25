@@ -79,6 +79,18 @@ def test_a_file_that_declares_a_vehicle_says_so_on_its_own_page(library_db: Sess
     assert library.detail(library_db, 1).vehicle == ""  # the page still opens without its file
 
 
+def test_a_file_with_a_body_that_has_a_mass_can_be_played_with(library_db: Session):
+    path = Path(library.glb_path(library.sha_of(library_db, 1)))
+    doc, binary = gltf.split_glb(path.read_bytes())
+    for node in doc["nodes"]:
+        node.pop("extensions", None)
+    path.write_bytes(gltf.join_glb(doc, binary))
+    assert not library.detail(library_db, 1).physics
+    doc["nodes"][0]["extensions"] = {"KHR_physics_rigid_bodies": {"motion": {"mass": 1}}}
+    path.write_bytes(gltf.join_glb(doc, binary))
+    assert library.detail(library_db, 1).physics
+
+
 def test_search_wants_every_word_somewhere(library_db: Session):
     assert names(library_db) == [1, 2, 3, 4]
     assert names(library_db, "car") == [1, 2, 3, 4]
