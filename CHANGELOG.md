@@ -4,6 +4,12 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-25
 
+**Models can be asked for by concept id or model id, with stills in a chosen size.** Jonathan: the asset libraries expose ids for concepts and instances, so an app such as Flashtap calls them directly.
+
+- `src/threedee/library.py`: `concept_id` in a model's details; `of_concept`, `instance`; `still_path` takes a size.
+- `src/threedee/server/app.py`: `/api/v1/concepts/{id}/…` and `/api/v1/instances/{id}/…`; `?size=` on stills.
+- `tests/unit/test_by_id.py` (**new**), `web/openapi.json`, `web/src/api.generated.ts`, `README.md`.
+
 **A model's movements play on its page.** Asked: motion for the models. `web/package.json` and `web/package-lock.json` take strata-react 3.8.0, whose `ModelViewer` lists a file's animation clips; no app code changes.
 
 **A model kit of our own, and 50 USDCraft-10K assets for review** — Jonathan: take USDCraft's approach, libraries and assets, not its SDK, and have our own agent write models.

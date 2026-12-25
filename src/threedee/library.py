@@ -8,6 +8,7 @@ from typing import Literal, cast
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
+from strata_python.assets.names import parse_tags
 from strata_python.assets.referenced import ReferencedLibrary, Vocabulary
 from strata_python.assets.store import NOT_NAMES, DecisionOut, Status, as_utc
 from strata_python.clients.taxonomy import TaxonomyClient
@@ -19,6 +20,8 @@ from threedee import realistic, settings, thumbs
 from threedee.models import Concept, Decision, Model, Pack
 
 Action = Literal["approve", "reject", "reopen", "prefer"]
+
+MIN_SIZE = 16  # the smallest still worth drawing
 
 # Finding, searching and deciding, as Etch does it. One version of a pack's file is in use at a time; two packs' chairs
 # are both approved, and a person prefers one.
@@ -40,6 +43,7 @@ class ModelSummary(ApiModel):
 class ModelDetail(ModelSummary):
     """One model with where it came from and what is in it."""
 
+    concept_id: int  # strata-taxonomy's, so it names the same thing in every app
     aliases: list[str]
     meaning: str  # an Open English WordNet id, the same one in every strata app; empty when nobody has said
     tags: list[str]
@@ -82,6 +86,26 @@ def find(db: Session, name: str, variant: str = "") -> ModelDetail:
     """The model an app gets for a name, and for a variant of it when it asks for one. KeyError (a 404) when there is
     none, so the caller can use a picture instead."""
     return detail(db, MODELS.find(db, name, [variant]).id)
+
+
+def of_concept(db: Session, concept_id: int, variant: str = "") -> ModelDetail:
+    """The model an app gets for a concept, by strata-taxonomy's id (one since merged into another still works)."""
+    said = VOCABULARY.get(concept_id)
+    row = db.scalars(select(Concept).where(Concept.ref.in_([said.id, *said.merged])).order_by(Concept.id)).first()
+    best = None if row is None else MODELS.best(db, row, parse_tags([variant]))
+    if best is None:
+        tagged = f" {variant!r}" if variant else ""
+        raise KeyError(f"There is no approved model of{tagged} {said.name!r}.")
+    return detail(db, best.id)
+
+
+def instance(db: Session, model_id: int) -> ModelDetail:
+    """One exact model by its id. It stays answerable once a newer one has replaced it; a candidate or a rejected model
+    was never for use."""
+    out = detail(db, model_id)
+    if out.status not in ("approved", "superseded"):
+        raise KeyError(f"Model {model_id} is not approved.")
+    return out
 
 
 def variant_words(tags: str) -> str:
@@ -139,6 +163,7 @@ def detail(db: Session, model_id: int) -> ModelDetail:
     said = MODELS.of(c)
     return ModelDetail(
         **_summary(m, c, p).model_dump(),
+        concept_id=said.id,
         aliases=sorted(n.text for n in said.names if n.source not in NOT_NAMES),
         meaning=said.meaning,
         tags=sorted(n.text for n in said.names if n.source == "keyword"),
@@ -199,18 +224,23 @@ def glb_path(sha256: str) -> str:
     return path
 
 
-def still_path(sha256: str, look: thumbs.Look = "standard") -> str:
+def still_path(sha256: str, look: thumbs.Look = "standard", size: int | None = None) -> str:
     """The model's picture in one look, drawn the first time it is asked for. ValueError when a realistic one is asked
-    for and there is no Blender to draw it."""
+    for and there is no Blender to draw it. `size` is the side in pixels, the look's own when not given."""
+    usual = realistic.SIZE if look == "realistic" else thumbs.SIZE
+    size = usual if size is None else size
+    if not MIN_SIZE <= size <= usual:
+        raise ValueError(f"A {look} picture is {MIN_SIZE} to {usual} pixels; not {size}.")
     suffix = "" if look == "standard" else f"-{look}"
+    suffix += "" if size == usual else f"-{size}"
     path = os.path.join(settings.stills(), f"{sha256}-v{thumbs.VERSION}{suffix}.png")
     if not os.path.isfile(path):
         source = glb_path(sha256)
         if look == "realistic":
-            write_bytes_atomic(path, realistic.draw(source))
+            write_bytes_atomic(path, realistic.draw(source, size))
         else:
             with open(source, "rb") as f:
-                write_bytes_atomic(path, thumbs.draw(gltf.Glb(f.read()), look=look))
+                write_bytes_atomic(path, thumbs.draw(gltf.Glb(f.read()), size, look=look))
     return path
 
 
