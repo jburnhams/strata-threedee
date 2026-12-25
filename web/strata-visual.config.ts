@@ -17,6 +17,9 @@ import { decisionFails, handlers } from './src/mocks/handlers'
 export default defineVisualConfig({
   time: '2026-11-09T12:00:00Z',
   storybook: 'storybook-static',
+  // Pages at once. The compare screens draw several 3D models in software on a CI runner, and with the default 4 they
+  // were still drawing after the runner's 15 s wait.
+  concurrency: 2,
   app: {
     dir: 'dist-visual',
     handlers,
