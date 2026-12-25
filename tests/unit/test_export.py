@@ -45,9 +45,12 @@ def test_a_folder_name_is_made_from_the_words(words: str, folder: str):
 def test_the_server_answers_with_a_zip(stocked):
     client, car = stocked, 3
     got = client.get(f"/api/models/{car}/export", params={"kind": "monster"})
-    assert got.headers["content-disposition"] == 'attachment; filename="car-md2.zip"'
+    assert got.headers["content-disposition"] == 'attachment; filename="car-monster.zip"'
     assert "models/monsters/car/tris.md2" in zipfile.ZipFile(io.BytesIO(got.content)).namelist()
     named = client.get("/api/v1/models/car/export", params={"format": "obj"})
+    assert named.headers["content-disposition"] == 'attachment; filename="car-obj.zip"'
+    player = client.get(f"/api/models/{car}/export", params={"kind": "player"})
+    assert player.headers["content-disposition"] == 'attachment; filename="car-player.zip"'
     assert "car.obj" in zipfile.ZipFile(io.BytesIO(named.content)).namelist()
     assert client.get(f"/api/models/{car}/export", params={"format": "fbx"}).status_code == 400
     assert client.get("/api/models/999/export").status_code == 404
