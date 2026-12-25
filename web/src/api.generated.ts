@@ -573,7 +573,7 @@ export interface components {
             /** Distance */
             distance: number | null;
             /** Model Id */
-            model_id: number | null;
+            model_id: number;
             /** Name */
             name: string;
         };

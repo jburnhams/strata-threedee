@@ -18,11 +18,14 @@ error answers ({detail, payload}) and the web app's pages. This app's own routes
 
 For the other apps, by name (404 when there is none, so the caller can use a picture instead):
 
-    GET  /api/v1/match?name=&limit=              things nearest a name in meaning (strata-taxonomy)
     GET  /api/v1/models/{name}/meta?variant=
     GET  /api/v1/models/{name}/model.glb?variant=
     GET  /api/v1/models/{name}/still.png?variant=&look=
     GET  /api/v1/models/{name}/export?variant=&format=&kind=&skin=&height=
+
+For a name nothing is called (200, and [] when nothing with a model is near):
+
+    GET  /api/v1/match?name=&limit=              things with a model nearest a name (strata-taxonomy); [] when none
 
 A model's file, still and export (here and under /api/v1/) also take `detail=medium` or `low`: a copy with fewer
 triangles (`detail`), for the models that have levels.

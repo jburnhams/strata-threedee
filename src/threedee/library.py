@@ -23,6 +23,7 @@ from threedee.models import Concept, Decision, Model, Pack
 
 Action = Literal["approve", "reject", "reopen", "prefer"]
 
+NEAR_POOL = 50  # how many of the nearest concepts `match` reads: strata-taxonomy's most
 MIN_SIZE = 16  # the smallest still worth drawing
 
 # Finding, searching and deciding, as Etch does it. One version of a pack's file is in use at a time; two packs' chairs
@@ -84,7 +85,7 @@ class Match(ApiModel):
     category: str
     distance: float | None  # None when meaning could not be looked up and words alone ranked it
     close: bool
-    model_id: int | None
+    model_id: int
 
 
 class ModelDetail(ModelSummary):
@@ -145,9 +146,12 @@ def match(db: Session, name: str, limit: int = 5) -> list[Match]:
     if not clean:
         raise ValueError("Say what the model should be of.")
     out: list[Match] = []
-    for row, near in MODELS.nearest(db, clean, limit=limit):
-        said = MODELS.of(row)
+    # Every concept with a row is ranked, so read past `limit` and keep those with a model to give.
+    for row, near in MODELS.nearest(db, clean, limit=NEAR_POOL):
         best = MODELS.best(db, row)
+        if best is None:
+            continue
+        said = MODELS.of(row)
         out.append(
             Match(
                 concept_id=said.id,
@@ -155,9 +159,11 @@ def match(db: Session, name: str, limit: int = 5) -> list[Match]:
                 category=said.category,
                 distance=near.distance,
                 close=near.close,
-                model_id=best.id if best else None,
+                model_id=best.id,
             )
         )
+        if len(out) == limit:
+            break
     return out
 
 

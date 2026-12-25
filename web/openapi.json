@@ -345,15 +345,8 @@
       "title": "Distance"
      },
      "model_id": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Model Id"
+      "title": "Model Id",
+      "type": "integer"
      },
      "name": {
       "title": "Name",

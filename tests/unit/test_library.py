@@ -145,11 +145,15 @@ def test_each_look_is_cached_apart(library_db: Session, monkeypatch: pytest.Monk
 
 def test_a_name_nothing_is_called_is_matched_by_meaning(library_db: Session, taxonomy: MemoryTaxonomy):
     carrot = library.find(library_db, "carrot")
-    taxonomy.nearby = [Near(library.detail(library_db, carrot.id).concept_id, "carrot", 0.2, True)]
+    taxonomy.nearby = [Near(library.detail(library_db, carrot.id).concept_id, "carrot", 0.2, True, True)]
     (hit,) = library.match(library_db, "orange root")
     assert (hit.name, hit.model_id, hit.close) == ("carrot", carrot.id, True)
     with pytest.raises(ValueError, match="Say what"):
         library.match(library_db, "  ")
+    for m in library.page(library_db, limit=100).items:  # nothing left to give: the thing is not offered
+        if m.name == "carrot":
+            turn_down(library_db, m.id)
+    assert library.match(library_db, "orange root") == []
     taxonomy.meaning_down = True
     with pytest.raises(Unavailable):
         library.match(library_db, "orange root")
