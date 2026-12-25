@@ -2,7 +2,7 @@
 
 A pack is a TOML file in `packs/`: where the files are (a GitHub repository at one commit), who made them, the licence,
 and which of its files are what. The files themselves are never in this repository; `load` fetches them (or reads a
-folder), packs each into one GLB and records it. Imported models are approved: a person chose each line of the list.
+folder), packs each into one GLB and records it. Imported models are approved: a person chose each line of the list. A pack marked `review` waits for one instead.
 
 Run again it adds what is new and changes nothing else. A file whose bytes changed at a newer revision becomes a new
 model and the old one is superseded, so an id always means the same bytes; a model a person rejected stays rejected."""
@@ -26,7 +26,7 @@ from threedee import __version__, real, settings
 from threedee.library import MODELS, VOCABULARY
 from threedee.models import Concept, Model, Pack
 
-LICENCES = frozenset({"CC0-1.0", "CC-BY-4.0"})  # what the library takes: free to change, sell and pass on
+LICENCES = frozenset({"Apache-2.0", "CC0-1.0", "CC-BY-4.0"})  # what the library takes: free to change, sell and pass on
 # Names are the ones Etch and the word lists use ("flag:france", "piñata"), so only what would break a URL
 # or a query is refused.
 Name = Annotated[
@@ -74,6 +74,8 @@ class Manifest(_Strict):
     real_size: bool = (
         False  # said only of a pack whose sizes were checked: most are made to look right together, not to scale
     )
+    review: bool = False  # true: nothing of it is served until a person approves it
+    own_physics: bool = False  # the files are already in metres with their physics and joints: sizes.txt is not applied
     models: list[Entry]
 
 
@@ -92,7 +94,8 @@ def packs() -> dict[str, Manifest]:
     out: dict[str, Manifest] = {}
     for slug in sorted(found):
         m = Manifest.model_validate(tomllib.loads(found[slug].read_text("utf-8")))
-        m.models = [e.model_copy(update={"size": real.size_of(table, e.name, e.variant)}) for e in m.models]
+        if not m.own_physics:
+            m.models = [e.model_copy(update={"size": real.size_of(table, e.name, e.variant)}) for e in m.models]
         out[slug] = m
     return out
 
@@ -104,7 +107,9 @@ def _http() -> Http:
 def from_github(m: Manifest, base: str = "https://raw.githubusercontent.com") -> gltf.Read:
     """Reads the pack's files from GitHub at its revision. Files are kept for the import: a pack shares one texture."""
     if not m.repo:
-        raise ValueError(f"{m.title} is not on GitHub: build it (made/README.md) and import it with --folder.")
+        raise ValueError(
+            f"{m.title} is not on GitHub: build it (made/README.md or assets/fetch.py) and import it with --folder."
+        )
     http = _http()
     kept: dict[str, bytes] = {}
 
@@ -186,7 +191,7 @@ def load(db: Session, slug: str, m: Manifest, read: gltf.Read) -> ImportResult:
                 source=e.source
                 or (f"https://github.com/{m.repo}/blob/{m.revision}/{m.folder}/{e.file}{m.ext}" if m.repo else m.home),
                 # New bytes of a model somebody turned down deserve a look, not a pass.
-                status="candidate" if turned_down or waiting else "approved",
+                status="candidate" if turned_down or waiting or m.review else "approved",
                 preferred=inherits and not turned_down,
                 size_bytes=len(data),
                 triangles=facts.triangles,

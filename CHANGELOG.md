@@ -4,6 +4,15 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-25
 
+**A model kit of our own, and 50 USDCraft-10K assets for review** — Jonathan: take USDCraft's approach, libraries and assets, not its SDK, and have our own agent write models.
+
+- **new** `modelkit/` (`README.md`, `model.py`, `shapes.py`, `testing.py`, `glb.py`, `__main__.py`): a model as a Python program, built, checked and written to a GLB with mass, colliders, joints and a `move` clip.
+- **new** `assets/` (`usd.py`, `fetch.py`, `picks.toml`): chosen dataset assets, pinned by commit and SHA-256, converted from OpenUSD.
+- **new** `src/threedee/packs/usdcraft.toml`; `src/threedee/importer.py`: Apache-2.0 is accepted, a pack may be `review` (filed as candidates) and `own_physics` (not resized).
+- `made/manifest.py`: a pack waiting for review takes no name from our own pack.
+- `pyproject.toml`, `uv.lock`: the `kit` dependency group (cadquery, manifold3d, python-fcl, scipy, trimesh, usd-core, networkx); `modelkit` and `assets` are linted.
+- **new** `tests/unit/test_modelkit.py`, `tests/unit/test_assets.py`; `test_importer.py`, `test_real.py`; `NOTICE`, `README.md`, `AGENTS.md`.
+
 **A look switch on the model page.** Standard, realistic, toon or flat in the viewer, kept in the address, with the picture to download.
 - `web/src/screens/ModelScreen.tsx`, `web/src/api.ts`, `web/tests/integration/ModelScreen.test.tsx`, baselines; `strata-react` 3.7.
 

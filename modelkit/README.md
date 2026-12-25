@@ -1,0 +1,54 @@
+# The model kit
+
+A model is a Python program; this builds it, checks it and writes one GLB with physics. The approach is
+[USDCraft](https://github.com/NVlabs/USDCraft)'s (program, compile, checks, repair); the code is ours, over the
+libraries theirs uses. strata-agent's authoring agent writes these programs; a person approves the result here.
+
+```bash
+uv run python -m modelkit model.py --out build/thing   # model.glb and report.json; exit 1 if a check fails
+```
+
+The program is ordinary Python and runs with your rights: run one you did not write in a sandbox.
+
+## The file
+
+`build() -> Model` and, optionally, `tests(t: Tests)`. Metres, kilograms, radians. Z is up, the front faces -Y, the
+model stands on z=0. Everything, joint origins and axes included, is written in that one frame with the joints at rest.
+
+```python
+from modelkit import Material, Model, box
+
+WOOD = Material("wood", (0.62, 0.42, 0.24))  # rgb as seen, 0 to 1; roughness, metallic, alpha
+
+
+def build():
+    m = Model("chest")
+    base = m.part("base", mass=4)  # kg; 0 is fixed to the world
+    base.add(box((0.6, 0.4, 0.3), bevel=0.01), WOOD, at=(0, 0, 0.15), name="trunk")
+    lid = m.part("lid", mass=1)
+    lid.add(box((0.6, 0.4, 0.05)), WOOD, at=(0, 0, 0.325), name="lid")
+    m.joint("hinge", "hinge", "base", "lid", origin=(0, 0.2, 0.3), axis=(-1, 0, 0), lower=0, upper=1.6)
+    return m
+
+
+def tests(t):
+    shut = t.bounds("lid")
+    with t.pose(hinge=1.2):
+        t.check("the lid lifts", t.bounds("lid")[1][2] > shut[1][2] + 0.1)
+```
+
+- Shapes: `box(size, bevel)`, `cylinder(radius, length)`, `sphere`, `capsule`, `torus`, `tube(points, radius)`,
+  `lathe([(radius, z), ...])`, `extrude(outline, height)`, `union`, `difference`, `intersection`,
+  `from_cadquery(workplane)`. `part.add(mesh, material, at=, rpy=, name=)`.
+- Joints: `hinge` and `slide` (limits, 0 is rest), `spin`, `fixed`. A tree: one parent each.
+- Tests: `t.check(name, ok, details)`, `t.pose(joint=value)`, `t.bounds(part)`, `t.distance(a, b)`,
+  `t.allow_overlap(a, b, reason)`, `t.allow_loose(part, reason)`.
+
+Every model is also checked for: parts in pieces that do not touch, parts floating free, joints that hold nothing,
+parts running into each other at rest or through a joint's travel, not standing on the floor, and over 40,000
+triangles.
+
+## The GLB
+
+A node per part, nested as the joints hang them, mass and a box collider per shape
+(`KHR_physics_rigid_bodies`, a draft), the joints and their limits, and a `move` clip that works each joint.

@@ -1,0 +1,136 @@
+"""The model kit: what it refuses, what it finds wrong, and what goes into the GLB."""
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+from strata_python.model3d import gltf
+
+from modelkit import (
+    Material,
+    Model,
+    box,
+    capsule,
+    cylinder,
+    difference,
+    extrude,
+    from_cadquery,
+    intersection,
+    lathe,
+    sphere,
+    torus,
+    tube,
+    union,
+)
+from modelkit.__main__ import run
+from modelkit.glb import export
+from modelkit.testing import Tests, built_in
+
+WOOD = Material("wood", (0.6, 0.4, 0.2))
+CHEST = """
+from modelkit import Material, Model, box
+WOOD = Material("wood", (0.6, 0.4, 0.2))
+def build():
+    m = Model("chest")
+    m.part("base", mass=4).add(box((0.6, 0.4, 0.3), bevel=0.01), WOOD, at=(0, 0, 0.15))
+    m.part("lid", mass=1).add(box((0.6, 0.4, 0.05)), WOOD, at=(0, 0, 0.325))
+    m.joint("hinge", "hinge", "base", "lid", origin=(0, 0.2, 0.3), axis=(-1, 0, 0), lower=0, upper=1.6)
+    return m
+def tests(t):
+    shut = t.bounds("lid")
+    with t.pose(hinge=1.2):
+        t.check("the lid lifts", t.bounds("lid")[1][2] > shut[1][2] + 0.1)
+"""
+
+
+def two_parts(gap: float = 0.0) -> Model:
+    m = Model("thing")
+    m.part("base", mass=1).add(box((1, 1, 1)), WOOD, at=(0, 0, 0.5))
+    m.part("top", mass=1).add(box((1, 1, 1)), WOOD, at=(0, 0, 1.5 + gap))
+    return m
+
+
+def test_a_model_is_built_checked_and_written(tmp_path: Path):
+    source = tmp_path / "model.py"
+    source.write_text(CHEST, "utf-8")
+    report = run(source, tmp_path / "out")
+    assert report["ok"], report
+    assert report["facts"]["mass_kg"] == 5
+    data = (tmp_path / "out" / "model.glb").read_bytes()
+    doc, _ = gltf.split_glb(data)
+    joint = doc["extensions"]["KHR_physics_rigid_bodies"]["physicsJoints"][0]
+    assert {"angularAxes": [0], "min": 0, "max": 1.6} in joint["limits"]
+    assert doc["animations"][0]["name"] == "move"
+    size = gltf.Glb(data).size
+    assert size == pytest.approx((0.6, 0.35, 0.4), abs=1e-4)
+
+
+def test_the_command_exits_1_when_something_is_wrong(tmp_path: Path):
+    source = tmp_path / "model.py"
+    source.write_text("def build():\n    raise RuntimeError('no')\n", "utf-8")
+    done = subprocess.run(
+        [sys.executable, "-m", "modelkit", str(source), "--out", str(tmp_path / "o")],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode == 1
+    assert "RuntimeError: no" in json.loads(done.stdout)["problems"][0]
+
+
+def test_floating_and_colliding_parts_are_found():
+    assert any("floating" in p for p in built_in(Tests(two_parts(gap=0.5))))
+    assert any("run" in p for p in built_in(Tests(two_parts(gap=-0.5))))
+    assert built_in(Tests(two_parts())) == []
+    allowed = Tests(two_parts(gap=-0.5))
+    allowed.allow_overlap("base", "top", "a plug in a socket")
+    assert built_in(allowed) == []
+
+
+def test_a_part_in_pieces_and_a_model_off_the_floor_are_found():
+    m = Model("thing")
+    m.part("base", mass=1).add(box((1, 1, 1)), WOOD, at=(0, 0, 2)).add(box((1, 1, 1)), WOOD, at=(5, 0, 2))
+    problems = " ".join(built_in(Tests(m)))
+    assert "2 pieces" in problems
+    assert "stand the model on z=0" in problems
+    assert built_in(Tests(Model("nothing"))) == ["the model has no parts"]
+
+
+def test_joints_are_a_tree_with_sound_limits():
+    m = two_parts()
+    with pytest.raises(ValueError, match="lower <= 0"):
+        m.joint("j", "hinge", "base", "top", lower=1, upper=2)
+    with pytest.raises(ValueError, match="no part"):
+        m.joint("j", "spin", "base", "lid")
+    m.joint("j", "slide", "base", "top", origin=(0, 0, 1), axis=(0, 0, 2), lower=0, upper=1)
+    with pytest.raises(ValueError, match="already hangs"):
+        m.joint("k", "spin", "base", "top")
+    with pytest.raises(ValueError, match="loop"):
+        m.joint("k", "spin", "top", "base")
+    t = Tests(m)
+    with t.pose(j=0.5):
+        assert t.bounds("top")[0][2] == pytest.approx(1.5)
+        assert t.distance("base", "top") == pytest.approx(0.5, abs=1e-6)
+    doc, _ = gltf.split_glb(export(m))
+    assert doc["animations"][0]["channels"][0]["target"]["path"] == "translation"
+
+
+def test_every_shape_is_a_mesh():
+    import cadquery
+
+    cup = difference(cylinder(0.05, 0.1), cylinder(0.04, 0.1))
+    meshes = [
+        sphere(0.1),
+        capsule(0.02, 0.1),
+        torus(0.1, 0.02),
+        tube([(0, 0, 0), (0, 0, 0.1), (0.1, 0, 0.1)], 0.01),
+        lathe([(0, 0), (0.1, 0), (0, 0.2)]),
+        extrude([(0, 0), (1, 0), (0, 1)], 0.5),
+        union(box((1, 1, 1)), sphere(0.6)),
+        intersection(box((1, 1, 1)), sphere(0.6)),
+        cup,
+        from_cadquery(cadquery.Workplane().box(0.1, 0.1, 0.1).edges().fillet(0.01)),
+    ]
+    assert all(len(m.faces) for m in meshes)
