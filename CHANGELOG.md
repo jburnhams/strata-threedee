@@ -4,6 +4,13 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-24
 
+**What the library has no model of (branch `claude/project-thread-iesqfr`)**
+Asked: strata-taxonomy should serve a list of key concepts, and each app read it to check it has them.
+
+- `src/threedee/taxonomy.py`, `cli.py`: **new** command `threedee taxonomy missing [--group G]`: the things on `key-concepts` with no approved model, compared by meaning (run `taxonomy load` first). Actions, describing words and weather are left out unless asked for.
+- `tests/unit/test_taxonomy.py`; `README.md`, `AGENTS.md`: the command.
+- `pyproject.toml`, `uv.lock`, `.github/workflows/unit.yml`: strata-python 1.1.1 for `clients.taxonomy.missing`, which needs Python 3.13 or later.
+
 **The library's names are tied to the shared word lists (branch `claude/project-thread-iesqfr`)**
 Asked: get the word lists in, so this app, Etch and Flashtap use the same names. The names were typed by hand into each pack; now each thing also has the meaning and the name the other apps know it by.
 
@@ -11,7 +18,7 @@ Asked: get the word lists in, so this app, Etch and Flashtap use the same names.
 - `models.py` and a migration: `Concept.meaning`. A load's names have the source `taxonomy`, so it replaces only its own.
 - `importer.py`: a pack's name takes the place of one a load gave, so importing gives the same library before and after a load.
 - `library.py`, `web/openapi.json`, `web/src/api.generated.ts`, `web/src/mocks/fixtures.ts`: a model's answer has `meaning`.
-- `uv.lock`: strata-python 1.0.37.
+- `uv.lock`: strata-python 1.0.38.
 - **new** `tests/unit/test_taxonomy.py`; README, AGENTS.md and the test ledger.
 
 **The library of 3D models (branch `claude/project-thread-g4qog6`)**
