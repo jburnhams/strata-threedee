@@ -21,6 +21,31 @@ def _up(v: Any) -> list[float]:
     return [round(x, 6), round(z, 6), round(-y, 6)]
 
 
+_SMOOTH: dict[int, tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
+
+
+def _all_up(v: np.ndarray) -> np.ndarray:
+    """`_up` for many points at once."""
+    return (np.round(np.asarray(v, dtype=np.float64)[:, [0, 2, 1]], 6) * (1, 1, -1)).astype(np.float32)
+
+
+def _surface(mesh: trimesh.Trimesh) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """The mesh's points, normals and faces with its creases kept sharp. Every view and copy of a model is written
+    from the same shapes, so each is worked out once."""
+    key = hash(mesh)
+    found = _SMOOTH.get(key)
+    if found is None:
+        smooth = trimesh.graph.smooth_shade(mesh, angle=CREASE)
+        # Each corner's face normal, weighted by the corner's angle: trimesh wants scipy for this and logs without it.
+        normals = np.zeros_like(smooth.vertices)
+        weighted = smooth.face_normals[:, None, :] * smooth.face_angles[:, :, None]
+        np.add.at(normals, smooth.faces.reshape(-1), weighted.reshape(-1, 3))
+        normals /= np.maximum(np.linalg.norm(normals, axis=1), 1e-12)[:, None]
+        faces = np.array(smooth.faces, dtype=np.uint32).reshape(-1)
+        found = _SMOOTH[key] = (np.array(smooth.vertices), normals, faces)
+    return found
+
+
 def _linear(c: float) -> float:
     return round(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4, 5)
 
@@ -134,15 +159,15 @@ def export(model: Model) -> bytes:
         origin = np.array(origins[name])
         children: list[int] = []
         for v in part.visuals:
-            smooth = trimesh.graph.smooth_shade(v.mesh, angle=CREASE)
-            points = (np.array([_up(p) for p in smooth.vertices]) - origin).astype(np.float32)
-            normals = np.array([_up(n) for n in smooth.vertex_normals], dtype=np.float32)
+            vertices, facing, faces = _surface(v.mesh)
+            points = (_all_up(vertices) - origin).astype(np.float32)
+            normals = _all_up(facing)
             primitive = {
                 "attributes": {
                     "POSITION": buffer.add(points, "VEC3", 5126, bounds=True),
                     "NORMAL": buffer.add(normals, "VEC3", 5126),
                 },
-                "indices": buffer.add(np.array(smooth.faces, dtype=np.uint32).reshape(-1), "SCALAR", 5125),
+                "indices": buffer.add(faces, "SCALAR", 5125),
                 "material": material(v.material),
             }
             meshes.append({"name": v.name, "primitives": [primitive]})

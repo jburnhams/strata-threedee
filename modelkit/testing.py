@@ -6,9 +6,37 @@ from itertools import combinations
 
 import numpy as np
 import trimesh
-from trimesh.collision import CollisionManager
+from trimesh.collision import CollisionManager, mesh_to_BVH, mesh_to_convex
+from trimesh.constants import tol
 
 from modelkit.model import Model
+
+
+def _convex(mesh: trimesh.Trimesh) -> bool:
+    """`mesh.is_convex`, counting its bodies with networkx: trimesh asks scipy first, and eryx has none."""
+    if not mesh.is_watertight:
+        return False
+    bodies = trimesh.graph.connected_components(
+        mesh.face_adjacency, nodes=np.arange(len(mesh.faces)), engine="networkx"
+    )
+    flat = (mesh.area_faces > tol.zero)[mesh.face_adjacency].all(axis=1)
+    return len(bodies) == 1 and bool(
+        flat.any() and mesh.face_adjacency_projections[flat].max() < tol.planar * mesh.scale
+    )
+
+
+_SOLIDS: dict[int, object] = {}
+
+
+class _Meshes(CollisionManager):
+    def _get_fcl_obj(self, mesh: trimesh.Trimesh) -> object:
+        # The checks ask about the same shape hundreds of times, and building its tree costs far more than the question.
+        key = hash(mesh)  # of its vertices and faces
+        found = _SOLIDS.get(key)
+        if found is None:
+            found = _SOLIDS[key] = mesh_to_convex(mesh) if _convex(mesh) else mesh_to_BVH(mesh)
+        return found
+
 
 TOUCH = 0.002  # closer than this is touching
 DEEP = 0.004  # further into each other than this is a collision
@@ -58,7 +86,7 @@ class Tests:
 
     def distance(self, a: str, b: str) -> float:
         """The space between two parts; 0 when they touch or cross."""
-        one, other = CollisionManager(), CollisionManager()
+        one, other = _Meshes(), _Meshes()
         one.add_object(a, self.model.posed(a, self.current))
         other.add_object(b, self.model.posed(b, self.current))
         if one.in_collision_other(other):
@@ -67,7 +95,7 @@ class Tests:
 
 
 def _depth(a: trimesh.Trimesh, b: trimesh.Trimesh) -> float:
-    one = CollisionManager()
+    one = _Meshes()
     one.add_object("a", a)
     hit, contacts = one.in_collision_single(b, return_data=True)
     return max((float(c.depth) for c in contacts), default=0.0) if hit else 0.0
@@ -76,7 +104,7 @@ def _depth(a: trimesh.Trimesh, b: trimesh.Trimesh) -> float:
 def _touching(a: trimesh.Trimesh, b: trimesh.Trimesh) -> bool:
     if np.any(a.bounds[0] > b.bounds[1] + TOUCH) or np.any(b.bounds[0] > a.bounds[1] + TOUCH):
         return False
-    one, other = CollisionManager(), CollisionManager()
+    one, other = _Meshes(), _Meshes()
     one.add_object("a", a)
     other.add_object("b", b)
     if one.in_collision_other(other) or one.min_distance_other(other) <= TOUCH:

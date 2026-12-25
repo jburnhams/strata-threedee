@@ -11,6 +11,21 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `web/`: a Detail switch on the model page; **new** `CompareScreen.tsx` (views turn together) and `ContestedScreen.tsx`, a Compare entry in the navigation, and "Compare with N others" in place of the model page's "Other models of" link. Newer strata-react, for `ModelViewer`'s shared view and `ReviewActions quiet`. Mocks, tests, stories, visual routes and baselines.
 - **new** `tests/unit/test_detail.py`; `README.md`.
 
+**The ten moving models, and a much faster kit.** Asked: bring the agent's moving models in as candidates, and see why they build so slowly.
+
+- **new** `movers/` (ten programs and `build.py`) and `src/threedee/packs/movers.toml`: a pack that waits for review. The laptop, scissors and wheelbarrow are rewritten without generators or CadQuery.
+- `modelkit/testing.py`, `modelkit/glb.py`: each shape's collision tree and smoothed surface are worked out once, and normals without scipy. The office chair's build fell from 227 s to 9 s, the desk fan's from 23 s to 8 s.
+- **new** `tests/integration/test_movers.py`; `tests/unit/test_importer.py`.
+
+**The model kit runs in eryx.** Asked: rather than a second sandbox in strata-agent, build the kit's packages for eryx (WebAssembly), which has no scipy, bz2 or OpenCascade.
+
+- `modelkit/__init__.py`, `modelkit/shapes.py`: **CadQuery and `from_cadquery` are gone**; new `hull(points)` (manifold3d) in their place, and a stand-in `bz2` where there is none, so networkx imports.
+- `modelkit/testing.py`: whether a mesh is convex (and so checked as a solid) is worked out without scipy; the checks are otherwise unchanged.
+- `modelkit/shapes.py`: **new** `fillet`, `chamfer`, `offset`, `shell`, `loft` and `sweep`, on manifold3d, for most of what CadQuery did; asked whether it could be replaced.
+- `wheels/python-fcl`, `wheels/pillow`: built with `-O3` (they had no optimisation, which made the touching check several times slower).
+- **new** `wheels/` and `.github/workflows/wheels.yml`: recipes that build manifold3d, python-fcl and Pillow for eryx, a check that builds the kit's examples inside it, and a release to keep the wheels.
+- `pyproject.toml`, `uv.lock`: `cadquery` and `scipy` out of the `kit` group. `modelkit/README.md`, `tests/unit/test_modelkit.py`.
+
 **A vehicle can be ridden on its page.** Asked: make the bicycle work fully, and play it in the browser.
 
 - `src/threedee/library.py`: `ModelDetail.vehicle`, the kind of vehicle the model's own file declares; `web/openapi.json`, `web/src/api.generated.ts`.
