@@ -30,10 +30,8 @@ dev = [
 ]
 # The libraries the model kit and the asset import are built on (modelkit/, assets/): not the server's, which only reads GLB.
 kit = [
-    "cadquery>=2.5",
     "manifold3d>=3.3",
     "python-fcl>=0.7",
-    "scipy>=1.17",
     "trimesh>=4.11",
     "usd-core>=26.5",
     "networkx>=3.6",
