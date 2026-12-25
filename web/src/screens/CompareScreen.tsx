@@ -54,8 +54,10 @@ export function CompareScreen() {
 
 function Compared({ found }: { found: Candidate[] }) {
   const [look] = useSearchParam<Look>('look', { default: 'standard', parse: raw => looks.some(l => l.value === raw) })
-  // Undefined until one is moved, so each opens on the viewer's own view.
-  const [view, setView] = useState<ModelViewerProps['view']>()
+  // Undefined until one is moved, so each opens on the viewer's own view; a new look opens on its own again (flat is
+  // seen square on).
+  const [held, setHeld] = useState<{ look: Look; view: ModelViewerProps['view'] }>()
+  const view = held?.look === look ? held.view : undefined
   return (
     <div className="grid gap-8">
       <PageHeader title={`Compare ${found[0].name}`} finding={{ text: describeCandidates(found) }} />
@@ -80,7 +82,7 @@ function Compared({ found }: { found: Candidate[] }) {
                   look={look}
                   label={`${fullName(c)}, ${c.pack_title}`}
                   view={view}
-                  onViewChange={setView}
+                  onViewChange={v => setHeld({ look, view: v })}
                 />
               </Suspense>
             ) : (
