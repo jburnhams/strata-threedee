@@ -8,7 +8,7 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 - **new** `src/threedee/sounds.py`, the `sounds` table (`models.py` and its revision): a sound is of the thing (every model of it), for an action, with its source and licence.
 - `cli.py`: `sound add|list|remove`. `server/app.py`: `GET /api/sounds/{id}.wav`; `library.py`: `ModelDetail.sounds`, each with the clip it goes with; `export.py`: Quake 2 exports carry them.
-- `web/`: `ModelViewer` plays them with the movement, and the model page lists them. Takes strata-python 1.3.0 and strata-react 3.11.0.
+- `web/`: `ModelViewer` plays them with the movement, and the model page lists them. Takes strata-python 1.3.0 and strata-react 3.11.1 (whose screenshot runner waits for the models to be drawn).
 - `tests/unit/test_sounds.py`, `web/tests/integration/ModelScreen.test.tsx`, mocks, `README.md`.
 
 **Levels of detail, and candidates side by side.** Asked: export the USDCraft assets at different levels of complexity, with the choice in the UI, and show and compare several candidates for one concept.
