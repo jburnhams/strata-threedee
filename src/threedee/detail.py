@@ -18,7 +18,7 @@ from strata_python.model3d import gltf
 
 Level = Literal["full", "medium", "low"]
 Lighter = Literal["medium", "low"]
-VERSION = 1  # in the cached file's name: raise it when the simplifying changes
+VERSION = 3  # in the cached file's name: raise it when the simplifying changes
 
 # For each level: how far a surface may move, as a share of the model's longest side, and as a multiple of the shape's
 # own thickness (twice volume over area), so that thin things (a bicycle's spokes) are not simplified out of sight.
@@ -55,8 +55,9 @@ def _read(doc: dict[str, Any], binary: bytes, index: int) -> NDArray[Any]:
     return np.frombuffer(rows.tobytes(), kind).reshape(a["count"], width)
 
 
-def _simplify(points: Points, faces: Faces, share: float, thin: float) -> tuple[Points, Faces] | None:
-    """The lighter shape, or None to keep it as it is. `share` is already in the shape's own units."""
+def _simplify(points: Points, faces: Faces, steps: list[tuple[float, float]]) -> list[tuple[Points, Faces]]:
+    """The lighter shapes `steps` (share, thin) give; `share` is already in the shape's own units. A level is given
+    every step up to its own: a coarser simplify can collapse a shape to nothing or leave more than a finer one."""
     # The file splits corners along sharp edges so they can be lit; welded, the shape is a solid again.
     unique, where = np.unique(np.round(points, 5), axis=0, return_inverse=True)
     welded = where.reshape(-1)[faces].astype(np.uint32)
@@ -65,18 +66,31 @@ def _simplify(points: Points, faces: Faces, share: float, thin: float) -> tuple[
     area = float(np.linalg.norm(cross, axis=1).sum()) / 2
     volume = abs(float(np.einsum("ij,ij->i", corners[:, 0], np.cross(corners[:, 1], corners[:, 2])).sum())) / 6
     if not area or not volume:
-        return None
+        return []
     try:
         solid = manifold3d.Manifold(manifold3d.Mesh(unique.astype(np.float32), welded))
     except manifold3d.ManifoldError:
-        return None
+        return []
     if solid.status() != manifold3d.Error.NoError:
-        return None
-    out = solid.simplify(min(share, thin * 2 * volume / area)).to_mesh()
-    light = np.asarray(out.tri_verts, np.uint32)
-    if not len(light) or len(light) >= len(faces):
-        return None
-    return np.asarray(out.vert_properties, np.float32)[:, :3], light
+        return []
+    found: list[tuple[Points, Faces]] = []
+    for share, thin in steps:
+        out = solid.simplify(min(share, thin * 2 * volume / area)).to_mesh()
+        light = np.asarray(out.tri_verts, np.uint32)
+        if len(light) and len(light) < len(faces):
+            found.append((np.asarray(out.vert_properties, np.float32)[:, :3], light))
+    return found
+
+
+def _indices(faces: Faces, corners: int) -> tuple[NDArray[Any], int]:
+    """Two bytes each where they reach, which halves the largest part of a small shape."""
+    short = corners < 65535  # 65535 itself is glTF's restart value
+    return faces.reshape(-1).astype(np.uint16 if short else np.uint32), 5123 if short else 5125
+
+
+def _bytes(points: Points, normals: Points | None, faces: Faces) -> int:
+    """What a shape takes in the file."""
+    return points.nbytes + (0 if normals is None else normals.nbytes) + _indices(faces, len(points))[0].nbytes
 
 
 def _creased(points: Points, faces: Faces) -> tuple[Points, Points, Faces]:
@@ -131,7 +145,7 @@ def lighten(data: bytes, level: Lighter) -> bytes:
     doc, binary = model.doc, model.binary
     if not plain(doc):
         raise ValueError("This model has textures or a skeleton, so it has only its full detail.")
-    share, thin = LEVELS[level]
+    upto = list(LEVELS)[: list(LEVELS).index(level) + 1]
     longest = max(model.size)
     scales = _scales(doc)
 
@@ -153,17 +167,23 @@ def lighten(data: bytes, level: Lighter) -> bytes:
         for p in mesh["primitives"]:
             points = _read(doc, binary, p["attributes"]["POSITION"]).astype(np.float32)
             faces = _read(doc, binary, p["indices"]).reshape(-1, 3).astype(np.uint32)
-            lighter = _simplify(points, faces, share * longest / scale, thin)
+            steps = [(share * longest / scale, thin) for share, thin in (LEVELS[name] for name in upto)]
             normals: Points | None = None
-            if lighter:
-                points, normals, faces = _creased(*lighter)
-            elif "NORMAL" in p["attributes"]:
+            if "NORMAL" in p["attributes"]:
                 normals = _read(doc, binary, p["attributes"]["NORMAL"]).astype(np.float32)
+            # Judged by bytes, not triangles: splitting corners along creases can make fewer triangles a larger file.
+            count, size = len(faces), _bytes(points, normals, faces)
+            for candidate in _simplify(points, faces, steps):
+                made = _creased(*candidate)
+                if len(made[2]) <= count and _bytes(*made) < size:
+                    points, normals, faces = made
+                    size = _bytes(*made)
             bounds = {"min": points.min(axis=0).tolist(), "max": points.max(axis=0).tolist()}
             p["attributes"] = {"POSITION": add(points, "VEC3", 5126, bounds)}
             if normals is not None:
                 p["attributes"]["NORMAL"] = add(normals, "VEC3", 5126)
-            p["indices"] = add(faces.reshape(-1).astype(np.uint32), "SCALAR", 5125)
+            indices, component = _indices(faces, len(points))
+            p["indices"] = add(indices, "SCALAR", component)
 
     kept: dict[int, int] = {}
     for clip in doc.get("animations", []):  # the only other thing that points at the buffer in a plain model
@@ -178,4 +198,6 @@ def lighten(data: bytes, level: Lighter) -> bytes:
 
     out.extend(b"\0" * (-len(out) % 4))
     doc["buffers"], doc["bufferViews"], doc["accessors"] = [{"byteLength": len(out)}], views, accessors
-    return gltf.join_glb(doc, bytes(out))
+    made_file = gltf.join_glb(doc, bytes(out))
+    above = data if level == "medium" else lighten(data, "medium")
+    return made_file if len(made_file) < len(above) else above  # a level is never a larger file than the one above

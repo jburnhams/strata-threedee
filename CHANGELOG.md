@@ -8,6 +8,12 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 - `library.py`, `server/app.py`: `GET /api/v1/match` gives the things with a model here nearest to a name, as strata-taxonomy judges it.
 
+**A lower level of detail never has more triangles.** On the jointed door, low had 5,066 triangles and medium 1,854.
+
+- `src/threedee/detail.py`: the coarser simplify could collapse a small shape to nothing, so it was kept in full; low now also considers medium's result. A lighter shape, and a level's whole file, is now kept only when it is fewer bytes, since splitting creases can make fewer triangles a larger file. Indices are two bytes where they reach. `VERSION` 3, so cached copies are made again.
+- `web/strata-visual.config.ts`: two pages at once. The compare screenshots, drawn in software, were timing out in CI (on `main` too).
+- `tests/unit/test_detail.py`; `tests/integration/test_movers.py` checks every shape of all ten movers.
+
 **Sounds with a model's movements.** Asked: make sounds available with the animations.
 
 - **new** `src/threedee/sounds.py`, the `sounds` table (`models.py` and its revision): a sound is of the thing (every model of it), for an action, with its source and licence.

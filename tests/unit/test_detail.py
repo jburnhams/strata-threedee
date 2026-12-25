@@ -38,6 +38,7 @@ def test_a_lighter_copy_keeps_the_shape_the_joints_and_the_movement(scaled: bool
         data = gltf.join_glb(doc, binary)
     medium, low = detail.lighten(data, "medium"), detail.lighten(data, "low")
     assert triangles(low) < triangles(medium) < triangles(data)
+    assert len(low) < len(medium) < len(data)
     full = gltf.Glb(data)
     for copy in (medium, low):
         read = gltf.Glb(copy)
@@ -49,6 +50,21 @@ def test_a_lighter_copy_keeps_the_shape_the_joints_and_the_movement(scaled: bool
             full.posed(0, 1.0)[1].points.mean(axis=0), abs=0.02 * max(full.size)
         )
     assert detail.lighten(data, "low") == low  # the same model gives the same bytes
+
+
+def test_a_level_that_collapses_a_shape_keeps_the_finer_levels_copy(monkeypatch: pytest.MonkeyPatch):
+    data = a_toy()
+    monkeypatch.setitem(detail.LEVELS, "low", (10.0, 100.0))  # so coarse that nothing is left of a shape
+    assert triangles(detail.lighten(data, "low")) <= triangles(detail.lighten(data, "medium")) < triangles(data)
+
+
+def test_a_level_is_never_a_larger_file_than_the_one_above():
+    doc, binary = gltf.split_glb(a_toy())
+    for mesh in doc["meshes"]:
+        mesh["primitives"][0]["attributes"].pop("NORMAL")  # nothing to simplify is worth the normals it would add
+        doc["accessors"][mesh["primitives"][0]["indices"]]["count"] -= 3
+    data = gltf.join_glb(doc, binary)
+    assert len(detail.lighten(data, "low")) <= len(detail.lighten(data, "medium")) <= len(data)
 
 
 def test_a_shape_that_is_not_a_solid_is_kept():
