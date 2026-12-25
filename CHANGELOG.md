@@ -4,6 +4,9 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-25
 
+**A model's movements play on its page.** Asked: motion for the models. `web/package.json` and `web/package-lock.json` take strata-react 3.8.0, whose `ModelViewer` lists a file's animation clips; no app code changes.
+
+
 **The bicycle in parts, so that it can move.** Asked: try physics and make the bicycle work fully, then keep it.
 
 - **new** `made/motion/bicycle.py`: builds it as seven jointed nodes with `Ride` and `Pedal` clips, draft
