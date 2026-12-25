@@ -441,6 +441,10 @@
       "title": "Pack Title",
       "type": "string"
      },
+     "physics": {
+      "title": "Physics",
+      "type": "boolean"
+     },
      "preferred": {
       "title": "Preferred",
       "type": "boolean"
@@ -522,6 +526,7 @@
      "height",
      "depth",
      "real_size",
+     "physics",
      "vehicle",
      "author",
      "source",

@@ -13,6 +13,7 @@ const lowPoly = {
   author: 'Kenney',
   source: 'https://kenney.nl/assets/nature-kit',
   real_size: false,
+  physics: false,
   vehicle: '',
 }
 const shared = {
@@ -69,6 +70,7 @@ export const library: Held[] = [
     author: 'Kay Lousberg',
     source: 'https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0',
     real_size: true,
+    physics: false,
     vehicle: '',
     size_bytes: 19_700,
     triangles: 86,

@@ -8,6 +8,12 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 - `library.py`, `server/app.py`: `GET /api/v1/match` gives the things with a model here nearest to a name, as strata-taxonomy judges it.
 
+**Physics on a model's page.** Jonathan: the bicycle ride as a general physics sandpit, on every object page it can be.
+
+- `web/src/screens/ModelScreen.tsx`: a Physics view, in place of Ride, for any model whose file has a body with a mass: drag, throw and toss it, work its joints, ride it if it is a vehicle (strata-react's `ScenePlayer physics`).
+- `src/threedee/library.py`: `ModelDetail.physics`; `web/openapi.json`, `web/src/api.generated.ts`, `web/src/mocks/fixtures.ts`.
+- `tests/unit/test_library.py`, `web/tests/integration/ModelScreen.test.tsx`.
+
 **A lower level of detail never has more triangles.** On the jointed door, low had 5,066 triangles and medium 1,854.
 
 - `src/threedee/detail.py`: the coarser simplify could collapse a small shape to nothing, so it was kept in full; low now also considers medium's result. A lighter shape, and a level's whole file, is now kept only when it is fewer bytes, since splitting creases can make fewer triangles a larger file. Indices are two bytes where they reach. `VERSION` 3, so cached copies are made again.
