@@ -4,6 +4,12 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-25
 
+**Pictures of a model in four looks.** Asked: different rendering options, from super realistic to flattened 2D.
+- `src/threedee/thumbs.py`: `toon` and `flat` beside the standard still, with an ink outline; standard is unchanged.
+- **new** `src/threedee/realistic.py`, `src/threedee/blender/render.py`: a path-traced picture (Cycles, on the CPU) by a Python named in `THREEDEE_BLENDER_PYTHON`.
+- `src/threedee/library.py`, `server/app.py`, `cli.py`: `still.png?look=` and `threedee picture NAME --look`.
+- Tests in `tests/unit/`; `web/openapi.json` and the generated types; README, design and plan.
+
 **Models for the new concepts** — strata-taxonomy gave more key-concept words a concept of their own.
 
 - **new** `made/models/km_new_words.py`: letter, knife, pin, suitcase, uniform, helmet, chocolate, pea, sausage, cart,

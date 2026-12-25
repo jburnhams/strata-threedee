@@ -22,7 +22,7 @@ To add a pack: write the TOML with a commit, a licence and the plain names, impo
 
 ## Pictures
 
-`thumbs.py` draws the stills in numpy, with no GPU and no Blender, from the view `ModelViewer` opens on and in the same light, so a page does not jump when the model takes over from its still. They are cached beside the models and can be deleted. Pictures good enough to publish are Blender's job (the plan's step 2).
+`thumbs.py` draws the stills in numpy, with no GPU and no Blender, from the view `ModelViewer` opens on and in the same light, so a page does not jump when the model takes over from its still. They are cached beside the models and can be deleted. `look=toon` and `look=flat` are drawn the same way with an ink outline, as `ModelViewer`'s looks of those names. `look=realistic` is Blender's (`realistic.py`), run as a separate Python on the CPU and cached like the rest; a model made of plain colours stays plain however it is lit.
 
 ## Web
 
