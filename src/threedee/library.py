@@ -416,6 +416,17 @@ def glb_path(sha256: str, level: levels.Level = "full") -> str:
     return lighter
 
 
+def web_glb_path(sha256: str, level: levels.Level | None) -> str:
+    """The file a viewer is sent. With no level asked for it is the medium copy, which looks the same at screen sizes and
+    is far smaller, or the file itself for a model with no levels. Rendering here and exports take the full one."""
+    if level:
+        return glb_path(sha256, level)
+    try:
+        return glb_path(sha256, "medium")
+    except (ValueError, gltf.ModelError):
+        return glb_path(sha256)
+
+
 def still_path(
     sha256: str, look: thumbs.Look = "standard", size: int | None = None, level: levels.Level = "full"
 ) -> str:

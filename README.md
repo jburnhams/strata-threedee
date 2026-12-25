@@ -6,7 +6,7 @@ Today it has 1,390 low-detail models, all CC0 (most built by its own scripts, [m
 
 ## Levels of detail and comparing
 
-A model with no textures or skeleton (ours from the kit, and the USDCraft ones) can be had lighter: `?detail=medium` or `low` on its file, still or export, or the Detail switch on its page. The Compare page shows every model of one thing side by side.
+A model with no textures or skeleton (ours from the kit, and the USDCraft ones) can be had lighter. Which level is chosen by use: a file is sent medium (it is for a web viewer), while stills, which are rendered here, and exports are made from the full model. `?detail=full`, `medium` or `low` on a file, still or export asks for one, as do the two Detail switches on its page (what is shown, and what is taken away). The Compare page shows every model of one thing side by side.
 
 ## Export (Quake 2, OBJ)
 
@@ -67,7 +67,7 @@ A model with its own `url` in a pack is fetched from there even with `--folder`,
 | `GET /api/v1/models/{name}/meta?variant=` | its id, size, author, licence and source, as JSON |
 | `GET /api/v1/match?name=&limit=` | the things with a model here nearest to a name in meaning, for a name nothing is called (strata-taxonomy judges) |
 
-The name may be any the thing goes by ("aeroplane" or "airplane"). With no variant the plain one is given; a name with no approved model answers 404 with a sentence. Files by id (`/api/models/{id}/model.glb`) never change, so an app that must not see a model swapped keeps the id from `meta`. In React, draw one with `ModelViewer` from `strata-react/model`. A model whose file declares a vehicle (today the USDCraft bicycle) can also be ridden on its page, with `ScenePlayer` from `strata-react/interactive`.
+The name may be any the thing goes by ("aeroplane" or "airplane"). With no variant the plain one is given; a name with no approved model answers 404 with a sentence. Full files by id (`/api/models/{id}/model.glb?detail=full`) never change, so an app that must not see a model swapped keeps the id from `meta`. In React, draw one with `ModelViewer` from `strata-react/model`. A model whose file declares a vehicle (today the USDCraft bicycle) can also be ridden on its page, with `ScenePlayer` from `strata-react/interactive`.
 
 ## Where things are kept
 

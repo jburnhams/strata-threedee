@@ -1308,14 +1308,20 @@
       "name": "detail",
       "required": false,
       "schema": {
-       "default": "full",
-       "enum": [
-        "full",
-        "medium",
-        "low"
+       "anyOf": [
+        {
+         "enum": [
+          "full",
+          "medium",
+          "low"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
        ],
-       "title": "Detail",
-       "type": "string"
+       "title": "Detail"
       }
      }
     ],
@@ -1644,14 +1650,20 @@
       "name": "detail",
       "required": false,
       "schema": {
-       "default": "full",
-       "enum": [
-        "full",
-        "medium",
-        "low"
+       "anyOf": [
+        {
+         "enum": [
+          "full",
+          "medium",
+          "low"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
        ],
-       "title": "Detail",
-       "type": "string"
+       "title": "Detail"
       }
      }
     ],
@@ -1835,14 +1847,20 @@
       "name": "detail",
       "required": false,
       "schema": {
-       "default": "full",
-       "enum": [
-        "full",
-        "medium",
-        "low"
+       "anyOf": [
+        {
+         "enum": [
+          "full",
+          "medium",
+          "low"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
        ],
-       "title": "Detail",
-       "type": "string"
+       "title": "Detail"
       }
      }
     ],
@@ -2208,14 +2226,20 @@
       "name": "detail",
       "required": false,
       "schema": {
-       "default": "full",
-       "enum": [
-        "full",
-        "medium",
-        "low"
+       "anyOf": [
+        {
+         "enum": [
+          "full",
+          "medium",
+          "low"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
        ],
-       "title": "Detail",
-       "type": "string"
+       "title": "Detail"
       }
      }
     ],

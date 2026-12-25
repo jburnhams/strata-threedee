@@ -46,14 +46,16 @@ function withQuery(path: string, asked: Record<string, string>): string {
   return query.length ? `${path}?${query.join('&')}` : path
 }
 
-const detailAsked = (level: Level) => (level === 'full' ? '' : level)
+// What the server does when no level is asked for: a file is sent medium, for viewing; an export is made from the full one.
+const fileDetail = (level: Level) => (level === 'medium' ? '' : level)
+const exportDetail = (level: Level) => (level === 'full' ? '' : level)
 
 /** A model's file and its picture: the bytes behind an id never change, so the browser may keep both. */
 export const soundUrl = (id: number) => api.url(`/api/sounds/${id}.wav`)
-export const glbUrl = (id: number, level: Level = 'full') =>
-  api.url(withQuery(`/api/models/${id}/model.glb`, { detail: detailAsked(level) }))
+export const glbUrl = (id: number, level: Level = 'medium') =>
+  api.url(withQuery(`/api/models/${id}/model.glb`, { detail: fileDetail(level) }))
 export const stillUrl = (id: number, look: Look = 'standard', level: Level = 'full') =>
-  api.url(withQuery(`/api/models/${id}/still.png`, { look: look === 'standard' ? '' : look, detail: detailAsked(level) }))
+  api.url(withQuery(`/api/models/${id}/still.png`, { look: look === 'standard' ? '' : look, detail: exportDetail(level) }))
 
 /** How much of a model to have: all of it, or a copy with fewer triangles. */
 export const levels = [
@@ -79,16 +81,13 @@ export const exportUrl = (id: number, as: Exported, level: Level = 'full') =>
     withQuery(`/api/models/${id}/export`, {
       format: as === 'obj' ? 'obj' : 'md2',
       kind: as === 'obj' ? '' : as,
-      detail: detailAsked(level),
+      detail: exportDetail(level),
     }),
   )
 
-/** The path another app asks for this model by: its name, its variant when it has one, and a lighter level. */
-export function namedPath(m: Pick<ModelSummary, 'name' | 'variant'>, level: Level = 'full'): string {
-  return withQuery(`/api/v1/models/${encodeURIComponent(m.name)}/model.glb`, {
-    variant: m.variant,
-    detail: detailAsked(level),
-  })
+/** The path another app asks for this model by: its name, and its variant when it has one. */
+export function namedPath(m: Pick<ModelSummary, 'name' | 'variant'>): string {
+  return withQuery(`/api/v1/models/${encodeURIComponent(m.name)}/model.glb`, { variant: m.variant })
 }
 
 /** "carrot, chopped": what a model is, in one line. */
