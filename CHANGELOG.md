@@ -9,6 +9,8 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - **new** `made/models/km_new_words.py`: letter, knife, pin, suitcase, uniform, helmet, chocolate, pea, sausage, cart,
   puzzle, planet, island and dinosaur.
 - `src/threedee/packs/made.toml`: lists them.
+- chocolate, dinosaur and knife are concepts of their own now, so the other packs no longer give those words as
+  other names for their chocolate bar, tyrannosaurus and kitchen knife, and ours are listed.
 
 **More key-concept models** — asked: see which other key concepts have no asset and add them.
 
