@@ -4,7 +4,7 @@ shown where it is: on the figure, with a red ring round it."""
 import math
 
 from kc_people import BROWN, DARK, GOLD, GREY, RED, SKIN, STEEL, WHITE, Person, girl_figure
-from kit import arc, ball, box, cyl, extrude, lathe, model, rod, star_outline, torus, tube
+from kit import ball, box, cyl, extrude, lathe, model, rod, star_outline, torus, tube
 
 BLUE, NAVY, GREEN, PINK, PURPLE = "#1e88e5", "#37474f", "#43a047", "#ec407a", "#7e57c2"
 BONE = "#f1ead9"
@@ -33,7 +33,14 @@ def crown(p, colour=GOLD, size=1.0):
     cyl(r, p.hr * 0.45, (p.x, 0, z + p.hr * 0.2), colour, sides=16)
     for i in range(6):
         a = i * math.pi / 3
-        cyl(p.hr * 0.17, p.hr * 0.55, (p.x + r * 0.85 * math.cos(a), r * 0.85 * math.sin(a), z + p.hr * 0.65), colour, r2=0, sides=8)
+        cyl(
+            p.hr * 0.17,
+            p.hr * 0.55,
+            (p.x + r * 0.85 * math.cos(a), r * 0.85 * math.sin(a), z + p.hr * 0.65),
+            colour,
+            r2=0,
+            sides=8,
+        )
 
 
 @model("family")
@@ -83,7 +90,18 @@ def brother():
 @model("doctor")
 def doctor():
     p = woman(1.65, WHITE, hands=[(-0.18, 0.43), (0.08, 0.55)])
-    tube([(-0.06, -0.08, p.neck), (-0.06, -0.13, p.h * 0.65), (0, -0.14, p.h * 0.6), (0.06, -0.13, p.h * 0.65), (0.06, -0.08, p.neck)], 0.012, DARK, 8)
+    tube(
+        [
+            (-0.06, -0.08, p.neck),
+            (-0.06, -0.13, p.h * 0.65),
+            (0, -0.14, p.h * 0.6),
+            (0.06, -0.13, p.h * 0.65),
+            (0.06, -0.08, p.neck),
+        ],
+        0.012,
+        DARK,
+        8,
+    )
     cyl(0.04, 0.03, (0, -0.15, p.h * 0.58), STEEL, axis="y")
     for w, d in ((0.09, 0.03), (0.03, 0.09)):
         box((w, 0.02, d), (0.09, -0.12, p.h * 0.66), RED)
@@ -174,7 +192,12 @@ def pirate():
     p.line([(-0.9, 0.3), (-0.36, 0.08), (0.7, 0.55)], 0.05, DARK, 1.03)
     h = p.hands[1]
     rod((h[0], h[1], h[2] - 0.06), (h[0], h[1], h[2] + 0.06), 0.022, BROWN)
-    tube([(h[0], h[1], h[2] + 0.05), (h[0] + 0.08, h[1], h[2] + 0.3), (h[0] + 0.2, h[1], h[2] + 0.48)], [0.03, 0.028, 0.006], STEEL, 4)
+    tube(
+        [(h[0], h[1], h[2] + 0.05), (h[0] + 0.08, h[1], h[2] + 0.3), (h[0] + 0.2, h[1], h[2] + 0.48)],
+        [0.03, 0.028, 0.006],
+        STEEL,
+        4,
+    )
 
 
 @model("soldier")
@@ -203,7 +226,11 @@ def scientist():
     p = man(1.68, WHITE, NAVY, hair=GREY, hands=[(-0.18, 0.43), (0.2, 0.6)])
     p.glasses()
     h = p.hands[1]
-    lathe([(0, 0), (0.09, 0.0), (0.095, 0.02), (0.03, 0.14), (0.03, 0.22), (0.04, 0.23)], "#cfe8f3", (h[0], h[1] - 0.03, h[2] - 0.03))
+    lathe(
+        [(0, 0), (0.09, 0.0), (0.095, 0.02), (0.03, 0.14), (0.03, 0.22), (0.04, 0.23)],
+        "#cfe8f3",
+        (h[0], h[1] - 0.03, h[2] - 0.03),
+    )
     lathe([(0, 0), (0.094, 0.0), (0.097, 0.022), (0.06, 0.08), (0, 0.08)], "#66bb6a", (h[0], h[1] - 0.03, h[2] - 0.032))
 
 
@@ -224,7 +251,12 @@ def driver():
     cyl(p.hr * 0.8, 0.07, (0, 0, p.hz + p.hr * 0.95), NAVY)
     torus(0.17, 0.028, (0, -0.2, 0.46), DARK, axis="y", sides=28)
     for a in (90, 210, 330):
-        rod((0, -0.2, 0.46), (0.17 * math.cos(math.radians(a)), -0.2, 0.46 + 0.17 * math.sin(math.radians(a))), 0.018, DARK)
+        rod(
+            (0, -0.2, 0.46),
+            (0.17 * math.cos(math.radians(a)), -0.2, 0.46 + 0.17 * math.sin(math.radians(a))),
+            0.018,
+            DARK,
+        )
 
 
 def ring(at, r, axis="y"):
@@ -297,7 +329,19 @@ def ear():
     pink = "#e8a87c"
     ball(0.3, (0, 0, 0.45), SKIN, scale=(0.72, 0.28, 1.05), sides=24)
     ball(0.14, (-0.03, 0, 0.16), SKIN, scale=(0.9, 0.55, 1))
-    tube([(-0.14, -0.08, 0.3), (-0.16, -0.085, 0.55), (-0.04, -0.09, 0.7), (0.11, -0.085, 0.62), (0.13, -0.08, 0.44), (0.02, -0.085, 0.28)], 0.04, pink, 10)
+    tube(
+        [
+            (-0.14, -0.08, 0.3),
+            (-0.16, -0.085, 0.55),
+            (-0.04, -0.09, 0.7),
+            (0.11, -0.085, 0.62),
+            (0.13, -0.08, 0.44),
+            (0.02, -0.085, 0.28),
+        ],
+        0.04,
+        pink,
+        10,
+    )
     tube([(-0.04, -0.09, 0.56), (0.04, -0.095, 0.48), (-0.02, -0.09, 0.38)], 0.028, pink, 10)
     ball(0.045, (-0.09, -0.08, 0.38), "#9c5b45", scale=(0.8, 0.5, 1))
 
@@ -423,7 +467,12 @@ def heart():
     pts = []
     for i in range(40):
         t = 2 * math.pi * i / 40
-        pts.append((0.022 * 16 * math.sin(t) ** 3, 0.022 * (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t))))
+        pts.append(
+            (
+                0.022 * 16 * math.sin(t) ** 3,
+                0.022 * (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)),
+            )
+        )
     extrude(pts, 0.22, "#e53935", (0, 0, 0.4), bevel=0.012)
     ball(0.05, (-0.17, -0.12, 0.52), "#ff8a80", scale=(1.3, 0.4, 0.9))
 

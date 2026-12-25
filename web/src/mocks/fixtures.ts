@@ -37,6 +37,7 @@ const replaced = {
 const tree = {
   ...shared,
   ...lowPoly,
+  concept_id: 1,
   name: 'tree',
   category: 'plant',
   aliases: ['oak tree'],
@@ -55,6 +56,7 @@ export const library: Held[] = [
     ...shared,
     id: 3,
     file: 'cushion',
+    concept_id: 2,
     name: 'cushion',
     category: 'household',
     aliases: ['pillow'],
@@ -75,6 +77,7 @@ export const library: Held[] = [
     ...lowPoly,
     id: 4,
     file: 'baguette',
+    concept_id: 3,
     name: 'baguette',
     category: 'food',
     tags: ['bread'],

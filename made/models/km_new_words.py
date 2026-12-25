@@ -2,7 +2,7 @@
 
 import math
 
-from kit import arc, ball, box, cyl, extrude, lathe, model, rod, torus, tube
+from kit import ball, box, cyl, extrude, lathe, model, rod, torus, tube
 
 WHITE, DARK, STEEL = "#f4f2ec", "#33363c", "#b8c0c8"
 RED, BLUE, GREEN, YELLOW, ORANGE = "#d9453b", "#3a76c4", "#4a9e57", "#f2c230", "#e8802c"
@@ -12,13 +12,24 @@ BROWN, TAN, WOOD, SEA = "#6b4129", "#d8a86a", "#b07a45", "#5ab4d6"
 @model("letter")
 def letter():
     """A letter of the alphabet: a chunky capital A."""
-    extrude([(-0.3, 0), (-0.09, 0.62), (0.09, 0.62), (0.3, 0), (0.15, 0), (0.1, 0.16), (-0.1, 0.16), (-0.15, 0)], 0.16, RED, bevel=0.015)
+    extrude(
+        [(-0.3, 0), (-0.09, 0.62), (0.09, 0.62), (0.3, 0), (0.15, 0), (0.1, 0.16), (-0.1, 0.16), (-0.15, 0)],
+        0.16,
+        RED,
+        bevel=0.015,
+    )
     extrude([(-0.055, 0.29), (0.055, 0.29), (0.0, 0.45)], 0.172, WHITE)
 
 
 @model("knife")
 def knife():
-    extrude([(-0.05, 0.0), (0.34, 0.0), (0.42, 0.035), (0.36, 0.07), (0.25, 0.095), (-0.05, 0.095)], 0.018, STEEL, plane="xy", metal=0.6)
+    extrude(
+        [(-0.05, 0.0), (0.34, 0.0), (0.42, 0.035), (0.36, 0.07), (0.25, 0.095), (-0.05, 0.095)],
+        0.018,
+        STEEL,
+        plane="xy",
+        metal=0.6,
+    )
     box((0.3, 0.09, 0.055), (-0.2, 0.048, 0.015), BROWN, bevel=0.022)
     for x in (-0.27, -0.14):
         cyl(0.014, 0.062, (x, 0.048, 0.015), STEEL, metal=0.6)
@@ -47,7 +58,12 @@ def suitcase():
 @model("uniform")
 def uniform():
     """A blue jacket with gold buttons and a peaked cap above it."""
-    extrude([(-0.24, 0), (0.24, 0), (0.22, 0.42), (0.09, 0.5), (0, 0.42), (-0.09, 0.5), (-0.22, 0.42)], 0.16, BLUE, bevel=0.02)
+    extrude(
+        [(-0.24, 0), (0.24, 0), (0.22, 0.42), (0.09, 0.5), (0, 0.42), (-0.09, 0.5), (-0.22, 0.42)],
+        0.16,
+        BLUE,
+        bevel=0.02,
+    )
     for s in (-1, 1):
         tube([(s * 0.2, 0, 0.41), (s * 0.31, 0, 0.27), (s * 0.33, 0, 0.09)], 0.058, BLUE, 10)
         ball(0.06, (s * 0.21, 0, 0.42), YELLOW, scale=(1.3, 1, 0.5))
@@ -139,7 +155,13 @@ def planet():
     for z, colour in ((0.45, YELLOW), (0.3, "#c9602a")):
         torus(math.sqrt(0.28**2 - (z - 0.35) ** 2) - 0.008, 0.018, (0, 0, z), colour, sides=40)
     for inner, outer, colour in ((0.27, 0.39, TAN), (0.39, 0.47, "#efd9a8")):
-        lathe([(inner, -0.008), (outer, -0.008), (outer, 0.008), (inner, 0.008), (inner, -0.008)], colour, (0, 0, 0.35), 48, rot=(14, -16, 0))
+        lathe(
+            [(inner, -0.008), (outer, -0.008), (outer, 0.008), (inner, 0.008), (inner, -0.008)],
+            colour,
+            (0, 0, 0.35),
+            48,
+            rot=(14, -16, 0),
+        )
 
 
 @model("island")
@@ -170,7 +192,11 @@ def dinosaur():
     ball(0.1, (0.52, 0, 0.76), skin, scale=(1.3, 0.95, 0.9), sides=20)
     for y in (-0.085, 0.085):
         ball(0.022, (0.55, y, 0.79), DARK)
-    for a, b, r in (((-0.24, 0, 0.3), (-0.45, 0, 0.23), 0.08), ((-0.45, 0, 0.23), (-0.6, 0, 0.16), 0.052), ((-0.6, 0, 0.16), (-0.72, 0, 0.13), 0.026)):
+    for a, b, r in (
+        ((-0.24, 0, 0.3), (-0.45, 0, 0.23), 0.08),
+        ((-0.45, 0, 0.23), (-0.6, 0, 0.16), 0.052),
+        ((-0.6, 0, 0.16), (-0.72, 0, 0.13), 0.026),
+    ):
         rod(a, b, r, skin, 14)
         ball(r, a, skin)
     for x, z in ((-0.18, 0.47), (-0.06, 0.495), (0.06, 0.495), (0.18, 0.47)):
