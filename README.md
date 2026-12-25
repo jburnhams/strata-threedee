@@ -2,7 +2,7 @@
 
 The strata apps' library of 3D models. It holds openly licensed models under plain names ("carrot", "chair", "tree, autumn"), checks and packs each into one GLB file, draws a thumbnail, and serves both to any app that asks by name. A person looks through the library in the browser, turns a model round, and approves or rejects it. It is to 3D objects what [Etch](https://github.com/jburnhams/strata-etch) is to pictures.
 
-Today it has 160 low-detail models of 112 things, all CC0: food, kitchen, furniture, street, vehicles, animals and plants. Rendering with Blender, models made by agents, and whole scenes come next: [docs/implementation-plan.md](docs/implementation-plan.md).
+Today it has 1,390 low-detail models, all CC0 (most built by its own scripts, [made/](made/README.md)): food, kitchen, furniture, street, vehicles, animals and plants. Rendering with Blender, models made by agents, and whole scenes come next: [docs/implementation-plan.md](docs/implementation-plan.md).
 
 ## Quick start
 
@@ -15,6 +15,7 @@ uv run threedee serve                # http://127.0.0.1:8379/
 ```
 
 The words are [strata-taxonomy](https://github.com/jburnhams/strata-taxonomy)'s: it holds each thing's names, variants, category and meaning, and this app keeps only its id beside each model. So it has to be running (`STRATA_TAXONOMY_URL`, default `http://127.0.0.1:8378`); the words are read once and held in memory, so a short stop goes unnoticed.
+`threedee taxonomy missing` lists the key things there is no model of.
 
 `threedee import SLUG --folder DIR` reads a pack from a checkout instead. `threedee packs` lists the packs and `threedee search chopped carrot` looks through what was imported.
 
@@ -30,7 +31,7 @@ The name may be any the thing goes by ("aeroplane" or "airplane"). With no varia
 
 ## Where things are kept
 
-Models are files in the app's home (`~/.threedee/models/`, moved with `THREEDEE_HOME`), named by their SHA-256; what is known about them is in a database: SQLite in the same folder, unless `STRATA_DB_URL` or `THREEDEE_DATABASE_URL` names another. No model is in git: the packs are lists (`src/threedee/packs/*.toml`) of which files to take from which commit, under which names.
+Models are files in the app's home (`~/.threedee/models/`, moved with `THREEDEE_HOME`), named by their SHA-256; what is known about them is in a database: SQLite in the same folder, unless `STRATA_DB_URL` or `THREEDEE_DATABASE_URL` names another. No model is in git: the packs are lists (`src/threedee/packs/*.toml`) of which files to take from which commit, under which names; our own pack is built from the scripts in [made/](made/README.md) and imported with `--folder`.
 
 ## Documentation
 

@@ -1,6 +1,10 @@
 """The words are strata-taxonomy's: what a pack tells it, what it says wins, and what happens without it."""
 
+from collections.abc import Callable
+from contextlib import AbstractContextManager
+
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from shapes import ENTRIES, a_pack, reader
 from sqlalchemy.orm import Session
@@ -8,6 +12,8 @@ from strata_python.clients.taxonomy import Concept, ConceptName
 from strata_python.clients.taxonomy_memory import MemoryTaxonomy
 
 from threedee import cli, importer, library
+
+Live = Callable[..., AbstractContextManager[str]]
 
 
 def test_a_model_is_filed_under_the_thing_already_known(db_session: Session, taxonomy: MemoryTaxonomy):
@@ -38,3 +44,38 @@ def test_without_the_service_a_new_process_says_so(stocked: TestClient, taxonomy
     assert stocked.get("/api/v1/models/car/meta").status_code == 503
     with pytest.raises(SystemExit, match="strata-taxonomy did not answer"):
         cli.main(["search", "car"])
+
+
+def test_what_there_is_no_model_of(
+    stocked: object,
+    taxonomy: MemoryTaxonomy,
+    live_app: Live,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+):
+    car = library.VOCABULARY.named("car")
+    assert car is not None
+    library.VOCABULARY.learn(taxonomy.change_concept(car[0].id, meaning="car-n"))
+    app = FastAPI()
+
+    def item(word: str, meaning: str, group: str) -> dict[str, object]:
+        return {"id": word, "label": word, "meaning": meaning, "relation": "exact", "fields": {"group": group}}
+
+    @app.get("/api/v1/lists/key-concepts")
+    def wanted() -> dict[str, object]:
+        items = [
+            item("automobile", "car-n", "transport"),  # the car, by what it means
+            item("carrot", "orange-n", "materials"),  # the carrot has no meaning here, so its name counts
+            item("kite", "kite-n", "toys"),
+            item("run", "run-v", "actions"),  # nothing a model could show
+        ]
+        return {"name": "key-concepts", "version": "v1", "items": items, "meanings": {}}
+
+    with live_app(app) as url:
+        monkeypatch.setenv("STRATA_TAXONOMY_URL", url)
+        assert cli.main(["taxonomy", "missing"]) == 0
+        assert capsys.readouterr().out.splitlines() == ["1 of 3 key things have no approved model", "  toys (1): kite"]
+        assert cli.main(["taxonomy", "missing", "--group", "transport"]) == 0
+        assert capsys.readouterr().out == "0 of 1 key things have no approved model\n"
+    with pytest.raises(SystemExit, match="did not give the list"):
+        cli.main(["taxonomy", "missing"])

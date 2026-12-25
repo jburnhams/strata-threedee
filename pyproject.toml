@@ -12,7 +12,7 @@ dependencies = [
     # The shared server code (settings, web serving, CLI commands, contracts, the database, the test plugin and the gate).
     # It brings FastAPI, uvicorn and pydantic at the versions it was tested with; [db] adds SQLAlchemy, Alembic and psycopg.
     # From 1.0 on only a major release may break, so cap below the next major; dependabot moves the lock inside the range.
-    "strata-python[db]>=1.0.36,<2",
+    "strata-python[db]>=1.2.0,<2",
     "numpy>=2",       # reads a model's points and draws its thumbnail
     "pillow>=13,<14", # reads a model's textures and writes the thumbnail; the range is strata-python's
     "tzdata; sys_platform == 'win32'",   # IANA timezone database, needed on Windows for zoneinfo
@@ -23,7 +23,7 @@ threedee = "threedee.cli:main"
 
 [dependency-groups]
 dev = [
-    "strata-python[dev]>=1.0.36",   # ruff, pyright, ty, httpx and the pytest plugins at the versions strata-check expects
+    "strata-python[dev]>=1.2.0",   # ruff, pyright, ty, httpx and the pytest plugins at the versions strata-check expects
     "hypothesis>=6",
     "diff-cover>=9",
 ]
@@ -67,6 +67,10 @@ ignore = ["E501"]        # the formatter wraps code; long comments and docstring
 "pytest.importorskip".msg = "Do not skip when a dependency is missing: install it (locally and in CI) and let the test fail if it is not there. A deliberate skip is a marker with a reason, see AGENTS.md (Testing)."
 
 [tool.ruff.lint.per-file-ignores]
+# The scripts that build our own models (made/README.md): seeded `random` scatters leaves and crumbs, names carry the
+# curly apostrophes Etch's do, and flags.py fetches a pinned file (Commons identifies it by SHA-1) and runs rsvg-convert.
+"made/**" = ["S311", "RUF001"]
+"made/models/flags.py" = ["S310", "S324", "S603", "S607"]
 "tests/**" = ["S101", "S104", "S105", "S106", "S108", "S603", "S607"]    # asserts, fake secrets, tmp paths, subprocess of our own CLI
 
 [tool.pyright]
@@ -86,6 +90,3 @@ extra-paths = ["tests/utils"]
 exclude-newer = "48 hours"
 exclude-newer-package = { strata-python = false }
 
-# Until the release with `assets.referenced` is out.
-[tool.uv.sources]
-strata-python = { git = "https://github.com/jburnhams/strata-python", rev = "580522f946ad4b3d16e666a0639d73f64502ce65" }

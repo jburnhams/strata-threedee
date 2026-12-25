@@ -1,5 +1,5 @@
 """Command line. From strata-python: `doctor`, `set`, `serve` and `openapi`. The app's own: `packs` lists the packs that
-can be imported, `import` brings them in, `search` and `get` find models.
+can be imported, `import` brings them in, `search` and `get` find models, `taxonomy missing` lists what there is no model of.
 The words are strata-taxonomy's (`STRATA_TAXONOMY_URL`), so these need it running."""
 
 import argparse
@@ -10,9 +10,9 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
 from strata_python import cli as shared
-from strata_python.clients.taxonomy import Rejected, Unavailable
+from strata_python.clients.taxonomy import Rejected, TaxonomyClient, Unavailable
 
-from threedee import __version__, db, importer, library, settings
+from threedee import __version__, db, importer, library, settings, taxonomy
 
 if TYPE_CHECKING:
     from fastapi import FastAPI
@@ -38,7 +38,8 @@ def cmd_packs(_args: argparse.Namespace) -> int:
 
 def cmd_import(args: argparse.Namespace) -> int:
     known = importer.packs()
-    chosen: list[str] = args.pack or list(known)
+    # With none named: every pack that can be fetched (one built here needs its build folder).
+    chosen: list[str] = args.pack or [slug for slug, m in known.items() if m.repo]
     unknown = [slug for slug in chosen if slug not in known]
     if unknown:
         sys.exit(f"There is no pack {unknown[0]!r}; the packs are {', '.join(known)}.")
@@ -55,6 +56,23 @@ def cmd_import(args: argparse.Namespace) -> int:
                 print(f"  skipped {line}", file=sys.stderr)
             skipped += len(r.skipped)
     return 1 if skipped else 0
+
+
+def cmd_taxonomy_missing(args: argparse.Namespace) -> int:
+    client = TaxonomyClient(app="threedee")
+    try:
+        wanted = client.word_list(taxonomy.KEY_CONCEPTS)
+    except (Unavailable, Rejected) as e:
+        sys.exit(f"strata-taxonomy at {client.url()} did not give the list: {e}")
+    with db.session() as s:
+        n, gaps = taxonomy.missing(s, wanted, args.group)
+    print(f"{len(gaps)} of {n} key things have no approved model")
+    groups: dict[str, list[str]] = {}
+    for i in gaps:
+        groups.setdefault(i.fields.get("group", "other"), []).append(i.label)
+    for group, words in groups.items():
+        print(f"  {group} ({len(words)}): {', '.join(words)}")
+    return 0
 
 
 def cmd_search(args: argparse.Namespace) -> int:
@@ -89,6 +107,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     i.add_argument("pack", nargs="*")
     i.add_argument("--folder", help="read from a checkout of the pack's repository instead of GitHub")
     i.set_defaults(fn=cmd_import)
+    t = sub.add_parser("taxonomy", help="the names and meanings the strata apps share")
+    tsub = t.add_subparsers(dest="taxonomy_cmd", required=True)
+    tm = tsub.add_parser("missing", help="what strata-taxonomy says a library should show, and no approved model does")
+    tm.add_argument("--group", action="append", default=[], help="only this group, such as food or home (repeatable)")
+    tm.set_defaults(fn=cmd_taxonomy_missing)
     f = sub.add_parser("search", help="find approved models by words")
     f.add_argument("words", nargs="*")
     f.add_argument("--limit", type=int, default=60)
