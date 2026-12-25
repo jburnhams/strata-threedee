@@ -2,6 +2,17 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-25
+
+**More key-concept models** — asked: see which other key concepts have no asset and add them.
+
+- **new** `made/models/km_actions.py`, `km_people.py`, `km_things.py`, `km_world.py`, `km_more.py`: models for the
+  key-concept words that had none, under their own name or another: actions, people, body parts, food, home things,
+  clothes, places, nature, materials, toys, animals, transport, tools and shapes.
+- `src/threedee/packs/made.toml`: lists them.
+- `made/README.md`: what is still left out. This reverses the earlier choice to leave out some body parts, uncle, aunt
+  and ceiling.
+
 ## 2026-12-24
 
 **Our own models, built by script** — asked: parity with Etch, "for every etch concept with a picture, see if we have a 3d model or if not create one"; then the key-concepts list first.
