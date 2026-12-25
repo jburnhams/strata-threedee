@@ -14,7 +14,7 @@ venv/bin/python made/build.py food_1 --only "red apple" --out build/ --sheet she
 Flags also need `rsvg-convert` (librsvg) on the path; each public-domain flag file is fetched once from Wikimedia Commons,
 checked against the SHA-1 in `flags.json`, and kept in `made/cache/`.
 
-- `kit.py`: the shapes models are made of. `models/*.py`: the models, grouped by theme (`kc_*`: the key-concept words).
+- `kit.py`: the shapes models are made of. `models/*.py`: the models, grouped by theme (`kc_*` and `km_*`: the key-concept words).
 - `build.py` stands each model on the floor, warns where parts do not touch (rain, confetti and pairs do on purpose) or
   there are too many triangles, and with `--sheet` draws each from two sides as the library would. Look at the sheet.
 - A name is the one Etch or the word list uses, exactly.
@@ -28,6 +28,9 @@ uv run threedee import made --folder build/
 
 ## Not yet done
 
-- No model: oman's flag (not public domain), the list's "describing" words (tall, wet, angry), uncle and aunt (nothing
-  tells them apart), shoulder, knee, wrist, elbow, ankle, chin, forehead, cheek, eyebrow, eyelid and skin (each alone
-  reads as something else), and ceiling.
+- No model: oman's flag (not public domain) and the list's "describing" words (tall, wet, angry): each is a quality of
+  something, not a thing.
+- A body part that reads as something else on its own (knee, chin, wrist) is shown where it is, with a red ring round it
+  (`km_people.py`). Uncle and aunt are an adult with a child, which nothing but the name tells from a parent.
+- Some words are already covered by a model under another name (apple by `red apple`); they need
+  the name on the concept, which is strata-taxonomy's, not a second model.
