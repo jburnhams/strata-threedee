@@ -74,3 +74,19 @@ class Decision(DecisionRow, Base):
     __tablename__ = "decisions"
 
     asset_id: Mapped[int] = mapped_column(ForeignKey("models.id", ondelete="CASCADE"), index=True)
+
+
+class Sound(Base, kw_only=True):
+    """A sound a thing makes when it does one of the game actions ("death": its groan), for every model of the thing. A
+    person adds it, having listened, so there is no candidate state. The file is named by its hash, like a model's."""
+
+    __tablename__ = "sounds"
+    __table_args__ = (UniqueConstraint("concept_id", "action", "at", "sha256", name="uq_sounds_use"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, init=False)
+    concept_id: Mapped[int] = mapped_column(ForeignKey("concepts.id"), index=True)
+    action: Mapped[str] = mapped_column(String(20))
+    at: Mapped[float] = mapped_column(Float)  # seconds into the movement
+    sha256: Mapped[str] = mapped_column(String(64))
+    source: Mapped[str] = mapped_column(String(300))  # the model and prompt, or the recording's page and author
+    licence: Mapped[str] = mapped_column(String(80))

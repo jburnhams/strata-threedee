@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from strata_python.model3d import pcx
 from strata_python.model3d.export import FORMATS, Export, Options, export
 
-from threedee import detail, library, settings
+from threedee import detail, library, settings, sounds
 
 
 def slug(words: str) -> str:
@@ -38,5 +38,7 @@ def of_model(db: Session, model_id: int, format: str, options: Options, level: d
     chosen = FORMATS.get(format)
     if options.palette is None and chosen is not None and "palette" in chosen.options:
         options = replace(options, palette=palette())
+    if chosen is not None and "sounds" in chosen.options:
+        options = replace(options, sounds=sounds.takes(db, model_id))
     with open(library.glb_path(m.sha256, level), "rb") as f:
         return export(f.read(), format, options)

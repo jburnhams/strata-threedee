@@ -1,5 +1,6 @@
 """Command line. From strata-python: `doctor`, `set`, `serve` and `openapi`. The app's own: `packs` lists the packs that
-can be imported, `import` brings them in, `search` and `get` find models, `export` writes one as a Quake 2 model or OBJ, `taxonomy missing` lists what there is no model of.
+can be imported, `import` brings them in, `search` and `get` find models, `export` writes one as a Quake 2 model or OBJ,
+`sound` adds, lists and removes the sounds a thing makes, `taxonomy missing` lists what there is no model of.
 The words are strata-taxonomy's (`STRATA_TAXONOMY_URL`), so these need it running."""
 
 import argparse
@@ -15,7 +16,7 @@ from strata_python.clients.taxonomy import Rejected, TaxonomyClient, Unavailable
 from strata_python.model3d.export import FORMATS, Options
 from strata_python.model3d.quake2 import KINDS
 
-from threedee import __version__, db, export, importer, library, settings, taxonomy, thumbs
+from threedee import __version__, db, export, importer, library, settings, sounds, taxonomy, thumbs
 
 if TYPE_CHECKING:
     from fastapi import FastAPI
@@ -142,6 +143,44 @@ def cmd_export(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_sound_add(args: argparse.Namespace) -> int:
+    with db.session() as s:
+        try:
+            m = library.find(s, args.name, args.variant)
+            sound_id = sounds.add(s, m.id, args.action, _read(args.file), args.source, args.licence, args.at)
+            s.commit()
+        except KeyError as e:
+            sys.exit(str(e.args[0]))
+        except (ValueError, OSError) as e:
+            sys.exit(str(e))
+    print(f"sound #{sound_id}: {args.name} {args.action}")
+    return 0
+
+
+def cmd_sound_list(args: argparse.Namespace) -> int:
+    with db.session() as s:
+        try:
+            found = library.find(s, args.name, args.variant).sounds
+        except KeyError as e:
+            sys.exit(str(e.args[0]))
+    for x in found:
+        print(f"  #{x.id:<4} {x.action:8} at {x.at:g}s  {x.clip or '(no movement)':20} {x.licence:14} {x.source}")
+    if not found:
+        print("  (none)")
+    return 0
+
+
+def cmd_sound_remove(args: argparse.Namespace) -> int:
+    with db.session() as s:
+        try:
+            sounds.remove(s, args.id)
+            s.commit()
+        except KeyError as e:
+            sys.exit(str(e.args[0]))
+    print(f"removed sound #{args.id}")
+    return 0
+
+
 def cmd_picture(args: argparse.Namespace) -> int:
     with db.session() as s:
         try:
@@ -190,6 +229,24 @@ def main(argv: Sequence[str] | None = None) -> int:
     x.add_argument("--palette", help="md2: pics/colormap.pcx or the .pak holding it (default: the setting)")
     x.add_argument("-o", "--out", required=True, help="a folder (the game's, or a mod's) or a .zip")
     x.set_defaults(fn=cmd_export)
+    so = sub.add_parser("sound", help="the sounds a thing makes, played with its movements and put in exports")
+    ssub = so.add_subparsers(dest="sound_cmd", required=True)
+    sa = ssub.add_parser("add", help="keep a WAV file as a sound of a model's thing; listen to it first")
+    sa.add_argument("name")
+    sa.add_argument("action", help="idle, walk, run, attack, pain, death, jump or crouch")
+    sa.add_argument("file")
+    sa.add_argument("--variant", default="")
+    sa.add_argument("--at", type=float, default=0, help="seconds into the movement")
+    sa.add_argument("--source", required=True, help="the model and prompt, or the recording's page and author")
+    sa.add_argument("--licence", required=True, help='such as "CC0-1.0"')
+    sa.set_defaults(fn=cmd_sound_add)
+    sl = ssub.add_parser("list", help="the sounds of a model's thing")
+    sl.add_argument("name")
+    sl.add_argument("--variant", default="")
+    sl.set_defaults(fn=cmd_sound_list)
+    sr = ssub.add_parser("remove", help="forget a sound")
+    sr.add_argument("id", type=int)
+    sr.set_defaults(fn=cmd_sound_remove)
     pic = sub.add_parser("picture", help="draw the model a name is answered with")
     pic.add_argument("name")
     pic.add_argument("--variant", default="", help='how it differs from the plain thing, such as "chopped"')

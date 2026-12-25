@@ -18,7 +18,7 @@ from strata_python.files import write_bytes_atomic
 from strata_python.model3d import gltf
 
 from threedee import detail as levels
-from threedee import realistic, settings, thumbs
+from threedee import realistic, settings, sounds, thumbs
 from threedee.models import Concept, Decision, Model, Pack
 
 Action = Literal["approve", "reject", "reopen", "prefer"]
@@ -98,6 +98,7 @@ class ModelDetail(ModelSummary):
     licence: str
     created: datetime.datetime
     decisions: list[DecisionOut]
+    sounds: list[sounds.SoundOut]
     levels: list[LevelOut]  # empty when there is only the model as it was made
 
 
@@ -230,6 +231,7 @@ def detail(db: Session, model_id: int) -> ModelDetail:
         licence=p.licence,
         created=as_utc(m.created),
         decisions=MODELS.decisions(db, m.id),
+        sounds=sounds.of_model(db, m.id, sounds.clip_names(settings.files().path(m.sha256, ".glb"))),
         levels=_levels(m),
     )
 
