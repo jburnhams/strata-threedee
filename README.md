@@ -15,6 +15,7 @@ uv run threedee serve                # http://127.0.0.1:8379/
 ```
 
 The words are [strata-taxonomy](https://github.com/jburnhams/strata-taxonomy)'s: it holds each thing's names, variants, category and meaning, and this app keeps only its id beside each model. So it has to be running (`STRATA_TAXONOMY_URL`, default `http://127.0.0.1:8378`); the words are read once and held in memory, so a short stop goes unnoticed.
+`threedee picture NAME --look flat -o name.png` draws one. `realistic` is path traced by Blender, which the app does not install: set `THREEDEE_BLENDER_PYTHON` to a Python that has `bpy` ([made/README.md](made/README.md) makes one).
 `threedee taxonomy missing` lists the key things there is no model of.
 
 A model with its own `url` in a pack is fetched from there even with `--folder`, and one with no size in `sizes.txt` goes in as it is. Every import writes each sized model to its real size with draft glTF physics ([docs/overview.md](docs/overview.md)), so a new model in a pack needs a line in `sizes.txt`. `threedee import SLUG --folder DIR` reads a pack from a checkout instead. `threedee packs` lists the packs and `threedee search chopped carrot` looks through what was imported.
@@ -24,7 +25,7 @@ A model with its own `url` in a pack is fetched from there even with `--folder`,
 | Ask | Answer |
 |---|---|
 | `GET /api/v1/models/{name}/model.glb?variant=` | the GLB |
-| `GET /api/v1/models/{name}/still.png?variant=` | a 320 px still on a transparent ground |
+| `GET /api/v1/models/{name}/still.png?variant=&look=` | a picture on a transparent ground: `standard` (320 px), `toon`, `flat` (320 px) or `realistic` (1024 px) |
 | `GET /api/v1/models/{name}/meta?variant=` | its id, size, author, licence and source, as JSON |
 
 The name may be any the thing goes by ("aeroplane" or "airplane"). With no variant the plain one is given; a name with no approved model answers 404 with a sentence. Files by id (`/api/models/{id}/model.glb`) never change, so an app that must not see a model swapped keeps the id from `meta`. In React, draw one with `ModelViewer` from `strata-react/model`.

@@ -630,7 +630,9 @@ export interface operations {
     };
     get_still_api_models__model_id__still_png_get: {
         parameters: {
-            query?: never;
+            query?: {
+                look?: "realistic" | "standard" | "toon" | "flat";
+            };
             header?: never;
             path: {
                 model_id: number;
@@ -804,6 +806,7 @@ export interface operations {
         parameters: {
             query?: {
                 variant?: string;
+                look?: "realistic" | "standard" | "toon" | "flat";
             };
             header?: never;
             path: {

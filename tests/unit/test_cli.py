@@ -68,3 +68,13 @@ def test_doctor_serve_and_openapi(capsys: pytest.CaptureFixture[str], monkeypatc
     out = tmp_path / "openapi.json"
     assert cli.main(["openapi", "-o", str(out)]) == 0
     assert '"/api/v1/models/{name}/meta"' in out.read_text(encoding="utf8")
+
+
+def test_a_picture_in_a_look(checkout: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.delenv("THREEDEE_BLENDER_PYTHON", raising=False)
+    assert cli.main(["import", "shapes", "--folder", checkout]) == 0
+    out = tmp_path / "car.png"
+    assert cli.main(["picture", "car", "--look", "flat", "-o", str(out)]) == 0
+    assert out.read_bytes()[:4] == b"\x89PNG"
+    with pytest.raises(SystemExit, match="Blender"):
+        cli.main(["picture", "car", "--look", "realistic", "-o", str(out)])

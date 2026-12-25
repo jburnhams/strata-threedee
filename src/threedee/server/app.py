@@ -9,14 +9,14 @@ error answers ({detail, payload}) and the web app's pages. This app's own routes
     GET  /api/models/facets                 counts and packs, for the filters
     GET  /api/models/{id}                   one model, with its maker, licence and size
     GET  /api/models/{id}/model.glb         its file      (an id always means the same bytes, so both are kept for good)
-    GET  /api/models/{id}/still.png         its thumbnail
+    GET  /api/models/{id}/still.png?look=   its picture: standard (the thumbnail), toon, flat or realistic
     POST /api/models/{id}/decision {action, note}   approve, reject or reopen it, or prefer it for its name
 
 For the other apps, by name (404 when there is none, so the caller can use a picture instead):
 
     GET  /api/v1/models/{name}/meta?variant=
     GET  /api/v1/models/{name}/model.glb?variant=
-    GET  /api/v1/models/{name}/still.png?variant=
+    GET  /api/v1/models/{name}/still.png?variant=&look=
 
 Every other path serves the web app (`server/static/index.html` when built with `cd web && npm run build`, else the
 plain stand-in `landing.html`). The routes are typed, so `./threedee openapi` writes `web/openapi.json` and the web
@@ -35,7 +35,7 @@ from strata_python.clients.taxonomy import Unavailable
 from strata_python.contracts import Page
 from strata_python.db.web import DbSession, add_database
 
-from threedee import __version__, db, library, settings, system
+from threedee import __version__, db, library, settings, system, thumbs
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(HERE, "static")
@@ -96,8 +96,8 @@ def create_app() -> FastAPI:
         return FileResponse(path, media_type=GLB, headers={"Cache-Control": FOREVER})
 
     @app.get("/api/models/{model_id}/still.png", response_class=FileResponse, responses=_binary(PNG))
-    def get_still(model_id: int, s: DbSession) -> FileResponse:
-        path = library.still_path(library.sha_of(s, model_id))
+    def get_still(model_id: int, s: DbSession, look: thumbs.Look = "standard") -> FileResponse:
+        path = library.still_path(library.sha_of(s, model_id), look)
         return FileResponse(path, media_type=PNG, headers={"Cache-Control": FOREVER})
 
     @app.post("/api/models/{model_id}/decision")
@@ -114,8 +114,8 @@ def create_app() -> FastAPI:
         return FileResponse(path, media_type=GLB, headers={"Cache-Control": BY_NAME})
 
     @app.get("/api/v1/models/{name}/still.png", response_class=FileResponse, responses=_binary(PNG))
-    def get_named_still(name: str, s: DbSession, variant: str = "") -> FileResponse:
-        path = library.still_path(library.find(s, name, variant).sha256)
+    def get_named_still(name: str, s: DbSession, variant: str = "", look: thumbs.Look = "standard") -> FileResponse:
+        path = library.still_path(library.find(s, name, variant).sha256, look)
         return FileResponse(path, media_type=PNG, headers={"Cache-Control": BY_NAME})
 
     web.add_web(app, STATIC, LANDING)  # last: its catch-all serves the web app at every other path
