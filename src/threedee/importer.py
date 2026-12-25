@@ -12,7 +12,7 @@ import tomllib
 from importlib import resources
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from strata_python.assets.names import clean_name, parse_tags
@@ -52,6 +52,13 @@ class Entry(_Strict):
     # maker's rigged ones are elsewhere. `file` stays the model's identity, so the new one supersedes the old.
     url: str = Field(default="", pattern=r"^(https://raw\.githubusercontent\.com/[^/]+/[^/]+/[0-9a-f]{40}/.+)?$")
     size: real.Size | None = None  # from sizes.txt (`packs`), never written in a pack
+
+    @field_validator("url")
+    @classmethod
+    def _stays_at_its_commit(cls, url: str) -> str:
+        if "/../" in url or "%" in url:  # either could climb out of the commit to a branch
+            raise ValueError("url must name a file at its commit, with no '..' or '%'")
+        return url
 
 
 class Manifest(_Strict):
@@ -123,6 +130,13 @@ def from_folder(m: Manifest, checkout: str) -> gltf.Read:
     return read
 
 
+def _beside(url: str, read: gltf.Read) -> gltf.Read:
+    """What a model names is beside the model: for an entry with its own `url`, beside that, not in the pack."""
+    if not url:
+        return read
+    return lambda path: read(f"{url.rsplit('/', 1)[0]}/{path}")
+
+
 def load(db: Session, slug: str, m: Manifest, read: gltf.Read) -> ImportResult:
     """Import a pack. A file that cannot be read or kept is skipped with the reason; the rest go in."""
     if m.licence not in LICENCES:
@@ -136,7 +150,7 @@ def load(db: Session, slug: str, m: Manifest, read: gltf.Read) -> ImportResult:
     out = ImportResult(added=0, replaced=0, already_there=0, skipped=[])
     for e in m.models:
         try:
-            data = gltf.pack(read(e.url or e.file + m.ext), read)
+            data = gltf.pack(read(e.url or e.file + m.ext), _beside(e.url, read))
             if e.size:
                 data = real.fit(data, e.size)
             facts = gltf.Glb(data)

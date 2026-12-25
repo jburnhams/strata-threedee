@@ -153,7 +153,6 @@ def test_an_entry_with_its_own_url_is_read_from_there(http_server, db_session: S
     files = pack_files()
     for name, data in files.items():
         http_server.route("GET", f"/other/{name}", data)
-        http_server.route("GET", f"/example/shapes/{'a' * 40}/models/{name}", data)  # what it names beside it
     # The pattern only lets a pinned GitHub file into a pack's TOML; `model_copy` skips it for the local server.
     entry = ENTRIES[0].model_copy(update={"url": f"{http_server.url}/other/carrot.gltf"})
     m = a_pack(models=[entry])
@@ -161,6 +160,13 @@ def test_an_entry_with_its_own_url_is_read_from_there(http_server, db_session: S
     assert read(entry.url) == files["carrot.gltf"]
     r = importer.load(db_session, "shapes", m, read)
     assert (r.added, r.skipped) == (1, [])
+
+
+@pytest.mark.parametrize("tail", ["../main/a.glb", "%2e%2e/main/a.glb"])
+def test_an_entry_url_cannot_climb_out_of_its_commit(tail: str):
+    url = f"https://raw.githubusercontent.com/o/r/{'a' * 40}/{tail}"
+    with pytest.raises(ValueError, match="url"):
+        importer.Entry(name="a", file="a", category="b", url=url)
 
 
 def test_an_entry_url_must_be_pinned_to_a_commit():

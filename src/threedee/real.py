@@ -71,8 +71,20 @@ def fit(data: bytes, size: Size) -> bytes:
         raise gltf.ModelError("The model is flat, so it cannot be given a height.")
     f = size.metres / now
     nodes: list[dict[str, Any]] = doc["nodes"]
-    scene = doc["scenes"][doc.get("scene", 0)]
-    skinned = [i for i, n in enumerate(nodes) if "skin" in n and "mesh" in n]
+    if not doc.get("scenes"):  # allowed by glTF: `Glb` then draws every node, so the ones without a parent are roots
+        children = {c for n in nodes for c in n.get("children", [])}
+        doc.update(scenes=[{"nodes": [i for i in range(len(nodes)) if i not in children]}], scene=0)
+    scene: dict[str, Any] = doc["scenes"][doc.get("scene", 0)]
+    reached: list[int] = list(scene["nodes"])
+    for i in reached:  # grows as it is walked: only the scene that is drawn, not the others
+        reached += nodes[i].get("children", [])
+    skinned: list[int] = []
+    for i in [i for i in reached if "skin" in nodes[i] and "mesh" in nodes[i]]:
+        if "children" in nodes[i]:  # its joints may be under it: move the mesh out, leave the hierarchy be
+            nodes.append({key: nodes[i].pop(key) for key in ("mesh", "skin", "weights") if key in nodes[i]})
+            skinned.append(len(nodes) - 1)
+        else:
+            skinned.append(i)
     for n in nodes:
         if "children" in n:
             n["children"] = [c for c in n["children"] if c not in skinned]

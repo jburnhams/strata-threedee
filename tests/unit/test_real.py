@@ -114,3 +114,26 @@ def test_a_skinned_mesh_inside_a_part_is_moved_to_the_root():
     doc["nodes"].append({"children": [1]})
     fitted, _ = gltf.split_glb(real.fit(gltf.join_glb(doc, binary), real.Size("h", 1, 1)))
     assert "children" not in fitted["nodes"][3]
+
+
+def test_a_file_with_no_scene_is_fitted_from_its_parentless_nodes():
+    doc, binary = gltf.split_glb(glb())
+    del doc["scenes"], doc["scene"]
+    fitted = real.fit(gltf.join_glb(doc, binary), real.Size("h", 2, 1))
+    assert gltf.Glb(fitted).size == pytest.approx((2, 2, 2))
+
+
+def test_joints_under_the_skinned_mesh_still_follow_the_fit():
+    doc, binary = gltf.split_glb(rigged())
+    doc["nodes"] = [{"mesh": 0, "skin": 0, "children": [1]}, {"scale": [2, 2, 2]}]
+    doc["skins"] = [{"joints": [1]}]
+    fitted = real.fit(gltf.join_glb(doc, binary), real.Size("h", 1, 1))
+    assert gltf.Glb(fitted).size == pytest.approx((1, 1, 1))
+
+
+def test_every_set_of_joint_weights_counts():
+    doc, binary = gltf.split_glb(rigged())
+    attributes = doc["meshes"][0]["primitives"][0]["attributes"]
+    attributes |= {"JOINTS_1": attributes["JOINTS_0"], "WEIGHTS_1": attributes["WEIGHTS_0"]}
+    doc["nodes"].append({"scale": [4, 4, 4]})
+    assert gltf.Glb(gltf.join_glb(doc, binary)).size == pytest.approx((2, 2, 2))

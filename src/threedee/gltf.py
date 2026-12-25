@@ -98,7 +98,7 @@ def _resource(uri: str, read: Read) -> bytes:
     parts = urllib.parse.urlsplit(uri)
     path = urllib.parse.unquote(parts.path)
     # A model is data from elsewhere: it may name a file beside it, never another host or a folder above.
-    if parts.scheme or parts.netloc or path.startswith("/") or "\\" in path or ".." in path.split("/"):
+    if parts.scheme or parts.netloc or "://" in path or path.startswith("/") or "\\" in path or ".." in path.split("/"):
         raise ModelError(f"The model refers to {uri!r}, which is not a file beside it.")
     return read(path)
 
@@ -229,8 +229,9 @@ class Glb:
 
     def _skinned(self, p: Json, joints: Floats) -> Surface:
         attributes = p["attributes"]
-        which = self._accessor(attributes["JOINTS_0"]).astype(np.int64)
-        weights = self._accessor(attributes["WEIGHTS_0"])
+        sets = sorted(k.removeprefix("JOINTS_") for k in attributes if k.startswith("JOINTS_"))  # four joints each
+        which = np.hstack([self._accessor(attributes[f"JOINTS_{n}"]) for n in sets]).astype(np.int64)
+        weights = np.hstack([self._accessor(attributes[f"WEIGHTS_{n}"]) for n in sets])
         weights = weights / np.maximum(weights.sum(axis=1, keepdims=True), 1e-12)
         blend = np.einsum("nk,nkij->nij", weights, joints[which])
         local = self._accessor(attributes["POSITION"])
