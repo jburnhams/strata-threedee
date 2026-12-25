@@ -11,7 +11,7 @@ from threedee.models import Model
 
 def test_the_packs_in_the_repository_are_whole():
     packs = importer.packs()
-    assert set(packs) == {"kaykit-city", "kaykit-furniture", "kaykit-restaurant", "low-poly", "made"}
+    assert set(packs) == {"kaykit-city", "kaykit-furniture", "kaykit-restaurant", "low-poly", "made", "usdcraft"}
     meant: dict[str, str] = {}
     for m in packs.values():
         assert m.licence in importer.LICENCES
@@ -172,3 +172,9 @@ def test_an_entry_url_cannot_climb_out_of_its_commit(tail: str):
 def test_an_entry_url_must_be_pinned_to_a_commit():
     with pytest.raises(ValueError, match="url"):
         importer.Entry(name="a", file="a", category="b", url="https://raw.githubusercontent.com/o/r/main/a.glb")
+
+
+def test_a_pack_waiting_for_a_person_is_filed_as_candidates_and_kept_as_it_came(db_session: Session):
+    r = importer.load(db_session, "shapes", a_pack(review=True, own_physics=True), reader())
+    assert r.added == 4
+    assert {m.status for m in db_session.scalars(select(Model))} == {"candidate"}

@@ -36,8 +36,9 @@ def main(build: Path, categories: Path | None = None) -> None:
         category |= json.loads(categories.read_text("utf-8"))
     taken: set[str] = set()
     for path in PACKS.glob("*.toml"):
-        if path.stem != "made":
-            for e in tomllib.loads(path.read_text("utf-8"))["models"]:
+        pack = tomllib.loads(path.read_text("utf-8"))
+        if path.stem != "made" and not pack.get("review"):  # a pack still waiting for a person takes no name from us
+            for e in pack["models"]:
                 taken |= {e["name"], *e.get("aliases", [])}
     built: dict[str, dict[str, str]] = json.loads((build / "report-all.json").read_text("utf-8"))
     lines = []

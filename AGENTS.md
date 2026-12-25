@@ -8,8 +8,9 @@ The strata apps' library of 3D models: openly licensed packs kept as GLB files, 
 
 - **A model's bytes never change.** The file is named by its hash and an id always answers with the same bytes; new bytes are a new model that supersedes the old.
 - **What every library of assets does is not written here**: finding by name, search and decisions are `strata_python.assets` (`library.MODELS`), and the Library page and review buttons are strata-react's `AssetLibrary` and `ReviewActions`. Change them there.
+- **A program model is `modelkit/`** (its README): our own, on USDCraft's approach and libraries, not its SDK. `assets/` builds the chosen USDCraft-10K assets (`picks.toml`, pinned by commit and SHA-256). A pack with `review` waits for a person; one with `own_physics` is not resized. Both folders are linted but not type-gated, and their libraries are the `kit` dependency group, so the served app does not need them.
 - **Names follow Etch**: a synonym is an alias, a difference (chopped, small) is a variant, and one text never means two things (a unit test checks this across every pack).
-- **Only CC0-1.0 and CC-BY-4.0** (`importer.LICENCES`), with the author and source kept on each model. No model file goes in git, except the four small ones the web mocks use.
+- **Only CC0-1.0, CC-BY-4.0 and Apache-2.0** (`importer.LICENCES`), with the author and source kept on each model. No model file goes in git, except the four small ones the web mocks use.
 - **Look at every still before committing a pack.** A model that cannot be recognised, or is wrongly named, is worse than none.
 - **The stills match the viewer**: `thumbs.py` uses `ModelViewer`'s opening camera and light. Change both together, and raise `thumbs.VERSION`.
 

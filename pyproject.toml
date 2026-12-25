@@ -26,6 +26,17 @@ dev = [
     "strata-python[dev]>=1.2.0",   # ruff, pyright, ty, httpx and the pytest plugins at the versions strata-check expects
     "hypothesis>=6",
     "diff-cover>=9",
+    { include-group = "kit" },
+]
+# The libraries the model kit and the asset import are built on (modelkit/, assets/): not the server's, which only reads GLB.
+kit = [
+    "cadquery>=2.5",
+    "manifold3d>=3.3",
+    "python-fcl>=0.7",
+    "scipy>=1.17",
+    "trimesh>=4.11",
+    "usd-core>=26.5",
+    "networkx>=3.6",
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -34,7 +45,7 @@ packages = ["src/threedee"]
 artifacts = ["src/threedee/server/static/**"]
 
 [tool.pytest.ini_options]
-pythonpath = ["tests/utils"]
+pythonpath = ["tests/utils", "."]
 strata_env_prefix = "THREEDEE"            # strata-python plugin: THREEDEE_HOME points into a tmp dir for every test
 testpaths = ["tests/unit"]
 addopts = "-ra --timeout=300 --strict-markers --strict-config --import-mode=importlib"   # importlib: tests/unit and tests/integration may share file names
@@ -55,6 +66,10 @@ show_missing = false
 # Measured from the unit suite only (tests/unit). Ratchet this up as coverage improves.
 fail_under = 99
 
+[tool.strata-check]
+# modelkit and assets are linted; their types are not gated (trimesh, fcl and pxr ship none).
+paths = ["src", "tests", "scripts", "modelkit", "assets"]
+
 [tool.ruff]
 line-length = 120
 target-version = "py313"
@@ -70,6 +85,7 @@ ignore = ["E501"]        # the formatter wraps code; long comments and docstring
 # The scripts that build our own models (made/README.md): seeded `random` scatters leaves and crumbs, names carry the
 # curly apostrophes Etch's do, and flags.py fetches a pinned file (Commons identifies it by SHA-1) and runs rsvg-convert.
 "made/**" = ["S311", "RUF001"]
+"assets/fetch.py" = ["S310"]
 "made/models/flags.py" = ["S310", "S324", "S603", "S607"]
 "tests/**" = ["S101", "S104", "S105", "S106", "S108", "S603", "S607"]    # asserts, fake secrets, tmp paths, subprocess of our own CLI
 

@@ -2,7 +2,7 @@
 
 The strata apps' library of 3D models. It holds openly licensed models under plain names ("carrot", "chair", "tree, autumn"), checks and packs each into one GLB file, draws a thumbnail, and serves both to any app that asks by name. A person looks through the library in the browser, turns a model round, and approves or rejects it. It is to 3D objects what [Etch](https://github.com/jburnhams/strata-etch) is to pictures.
 
-Today it has 1,390 low-detail models, all CC0 (most built by its own scripts, [made/](made/README.md)): food, kitchen, furniture, street, vehicles, animals and plants. Rendering with Blender, models made by agents, and whole scenes come next: [docs/implementation-plan.md](docs/implementation-plan.md).
+Today it has 1,390 low-detail models, all CC0 (most built by its own scripts, [made/](made/README.md)): food, kitchen, furniture, street, vehicles, animals and plants. Another 50 are chosen assets of NVIDIA's [USDCraft-10K](https://huggingface.co/datasets/nvidia/USDCraft-10K) (Apache 2.0), many with joints, which wait for a person to approve them. A new model can also be written as a program and checked by [modelkit/](modelkit/README.md). Models made by agents and whole scenes come next: [docs/implementation-plan.md](docs/implementation-plan.md).
 
 ## Export (Quake 2, OBJ)
 
@@ -30,6 +30,13 @@ uv run threedee serve                # http://127.0.0.1:8379/
 The words are [strata-taxonomy](https://github.com/jburnhams/strata-taxonomy)'s: it holds each thing's names, variants, category and meaning, and this app keeps only its id beside each model. So it has to be running (`STRATA_TAXONOMY_URL`, default `http://127.0.0.1:8378`); the words are read once and held in memory, so a short stop goes unnoticed.
 `threedee picture NAME --look flat -o name.png` draws one. `realistic` is path traced by Blender, which the app does not install: set `THREEDEE_BLENDER_PYTHON` to a Python that has `bpy` ([made/README.md](made/README.md) makes one).
 `threedee taxonomy missing` lists the key things there is no model of.
+
+The `usdcraft` pack is built first, from the files `assets/picks.toml` names:
+
+```bash
+uv run python -m assets.fetch --out build/usdcraft
+uv run threedee import usdcraft --folder build/usdcraft   # filed as candidates, for review
+```
 
 A model with its own `url` in a pack is fetched from there even with `--folder`, and one with no size in `sizes.txt` goes in as it is. Every import writes each sized model to its real size with draft glTF physics ([docs/overview.md](docs/overview.md)), so a new model in a pack needs a line in `sizes.txt`. `threedee import SLUG --folder DIR` reads a pack from a checkout instead. `threedee packs` lists the packs and `threedee search chopped carrot` looks through what was imported.
 
@@ -75,4 +82,4 @@ The web app needs Node 26 (`.nvmrc`). See [tests/README.md](tests/README.md) and
 
 ## Licences
 
-The code is this repository's. Each model keeps its maker's licence, stored with it and shown on its page; only CC0 1.0 and CC BY 4.0 are accepted. The makers of the first packs, all CC0, are in [NOTICE](NOTICE).
+The code is this repository's. Each model keeps its maker's licence, stored with it and shown on its page; only CC0 1.0, CC BY 4.0 and Apache 2.0 are accepted. The makers of the first packs, all CC0, are in [NOTICE](NOTICE).
