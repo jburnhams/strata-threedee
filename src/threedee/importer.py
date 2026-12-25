@@ -21,7 +21,7 @@ from strata_python.contracts import ApiModel
 from strata_python.files import inside
 from strata_python.http import Http
 
-from threedee import __version__, gltf, settings
+from threedee import __version__, gltf, real, settings
 from threedee.library import MODELS, VOCABULARY
 from threedee.models import Concept, Model, Pack
 
@@ -48,6 +48,10 @@ class Entry(_Strict):
     tags: str = ""
     author: str = ""  # when the pack gathers several makers' work
     source: str = ""
+    # Read this instead of the pack's own file, when another copy is better: the pack's animals are still, and the same
+    # maker's rigged ones are elsewhere. `file` stays the model's identity, so the new one supersedes the old.
+    url: str = Field(default="", pattern=r"^(https://raw\.githubusercontent\.com/[^/]+/[^/]+/[0-9a-f]{40}/.+)?$")
+    size: real.Size | None = None  # from sizes.txt (`packs`), never written in a pack
 
 
 class Manifest(_Strict):
@@ -76,19 +80,32 @@ def packs() -> dict[str, Manifest]:
     """The packs the library knows, by slug."""
     folder = resources.files("threedee") / "packs"
     found = {p.name.removesuffix(".toml"): p for p in folder.iterdir() if p.name.endswith(".toml")}
-    return {slug: Manifest.model_validate(tomllib.loads(found[slug].read_text("utf-8"))) for slug in sorted(found)}
+    table = real.sizes()
+    out: dict[str, Manifest] = {}
+    for slug in sorted(found):
+        m = Manifest.model_validate(tomllib.loads(found[slug].read_text("utf-8")))
+        m.models = [e.model_copy(update={"size": real.size_of(table, e.name, e.variant)}) for e in m.models]
+        out[slug] = m
+    return out
+
+
+def _http() -> Http:
+    return Http(f"strata-threedee/{__version__}", min_interval=0.02)
 
 
 def from_github(m: Manifest, base: str = "https://raw.githubusercontent.com") -> gltf.Read:
     """Reads the pack's files from GitHub at its revision. Files are kept for the import: a pack shares one texture."""
     if not m.repo:
         raise ValueError(f"{m.title} is not on GitHub: build it (made/README.md) and import it with --folder.")
-    http = Http(f"strata-threedee/{__version__}", min_interval=0.02)
+    http = _http()
     kept: dict[str, bytes] = {}
 
     def read(path: str) -> bytes:
         if path not in kept:
-            kept[path] = http.get(f"{base}/{m.repo}/{m.revision}/{m.folder}/{path}").raise_for_status().body
+            url = (
+                path if path.startswith(("http://", "https://")) else f"{base}/{m.repo}/{m.revision}/{m.folder}/{path}"
+            )
+            kept[path] = http.get(url).raise_for_status().body
         return kept[path]
 
     return read
@@ -98,6 +115,8 @@ def from_folder(m: Manifest, checkout: str) -> gltf.Read:
     """Reads them from a checkout of the pack's repository instead."""
 
     def read(path: str) -> bytes:
+        if path.startswith("https://"):  # an entry's own `url` is not in the checkout
+            return _http().get(path).raise_for_status().body
         with open(inside(os.path.join(checkout, m.folder), path), "rb") as f:
             return f.read()
 
@@ -117,7 +136,9 @@ def load(db: Session, slug: str, m: Manifest, read: gltf.Read) -> ImportResult:
     out = ImportResult(added=0, replaced=0, already_there=0, skipped=[])
     for e in m.models:
         try:
-            data = gltf.pack(read(e.file + m.ext), read)
+            data = gltf.pack(read(e.url or e.file + m.ext), read)
+            if e.size:
+                data = real.fit(data, e.size)
             facts = gltf.Glb(data)
         except (ValueError, OSError, RuntimeError) as err:  # RuntimeError: strata-python's HttpError
             out.skipped.append(f"{e.file}: {err}")
@@ -130,13 +151,15 @@ def load(db: Session, slug: str, m: Manifest, read: gltf.Read) -> ImportResult:
             continue
         live = [o for o in old if o.status != "superseded"]
         turned_down = any(o.status == "rejected" for o in live)
+        waiting = any(o.status == "candidate" for o in live)
         inherits = any(o.preferred for o in live)
         for o in live:
             MODELS.record(db, o, "superseded", "Its pack has a newer version.", "import")
         width, height, depth = facts.size
         db.add(
             Model(
-                concept_id=concept.id,
+                # A person may have moved the model to a better concept than the pack's name; new bytes keep it.
+                concept_id=live[0].concept_id if live else concept.id,
                 pack_id=pack.id,
                 source_ref=e.file,
                 sha256=sha,
@@ -145,14 +168,14 @@ def load(db: Session, slug: str, m: Manifest, read: gltf.Read) -> ImportResult:
                 source=e.source
                 or (f"https://github.com/{m.repo}/blob/{m.revision}/{m.folder}/{e.file}{m.ext}" if m.repo else m.home),
                 # New bytes of a model somebody turned down deserve a look, not a pass.
-                status="candidate" if turned_down else "approved",
+                status="candidate" if turned_down or waiting else "approved",
                 preferred=inherits and not turned_down,
                 size_bytes=len(data),
                 triangles=facts.triangles,
                 width=width,
                 height=height,
                 depth=depth,
-                real_size=m.real_size,
+                real_size=m.real_size or e.size is not None,
             )
         )
         db.flush()
