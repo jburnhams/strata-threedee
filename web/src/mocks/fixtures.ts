@@ -24,6 +24,7 @@ const shared = {
   preferred: false,
   answers: true,
   decisions: [] as ModelDetail['decisions'],
+  sounds: [] as ModelDetail['sounds'],
   levels: [] as ModelDetail['levels'],
   sha256: '12a256a7ebbf4fe5541700540ee4ae251c427dabd98c72fe24c413f009af9d3b',
   licence: 'CC0-1.0',
