@@ -75,6 +75,18 @@ class Contested(ApiModel):
     ids: list[int]  # the models, best first: what to show of it
 
 
+class Match(ApiModel):
+    """A thing near a name in meaning. `distance` is cosine distance (0 the same, up to 2); `close` is strata-taxonomy's
+    word on whether it is near enough to count; `model_id` is the model a request for its name would be given."""
+
+    concept_id: int
+    name: str
+    category: str
+    distance: float
+    close: bool
+    model_id: int | None
+
+
 class ModelDetail(ModelSummary):
     """One model with where it came from and what is in it."""
 
@@ -123,6 +135,29 @@ def find(db: Session, name: str, variant: str = "") -> ModelDetail:
     """The model an app gets for a name, and for a variant of it when it asks for one. KeyError (a 404) when there is
     none, so the caller can use a picture instead."""
     return detail(db, MODELS.find(db, name, [variant]).id)
+
+
+def match(db: Session, name: str, limit: int = 5) -> list[Match]:
+    """The things with a model here nearest to `name` in meaning, closest first: for a name nothing is called.
+    `Unavailable` (a 503) when strata-taxonomy, or the model it asks, is down."""
+    clean = " ".join(name.split())
+    if not clean:
+        raise ValueError("Say what the model should be of.")
+    out: list[Match] = []
+    for row, near in MODELS.nearest(db, clean, limit=limit):
+        said = MODELS.of(row)
+        best = MODELS.best(db, row)
+        out.append(
+            Match(
+                concept_id=said.id,
+                name=said.name,
+                category=said.category,
+                distance=near.distance,
+                close=near.close,
+                model_id=best.id if best else None,
+            )
+        )
+    return out
 
 
 def of_concept(db: Session, concept_id: int, variant: str = "") -> ModelDetail:

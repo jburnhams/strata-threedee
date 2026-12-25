@@ -4,6 +4,10 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-25
 
+**Find a model by meaning.** Asked: strata-taxonomy should own the understanding of a request, and every app use it.
+
+- `library.py`, `server/app.py`: `GET /api/v1/match` gives the things with a model here nearest to a name, as strata-taxonomy judges it.
+
 **Levels of detail, and candidates side by side.** Asked: export the USDCraft assets at different levels of complexity, with the choice in the UI, and show and compare several candidates for one concept.
 
 - **new** `src/threedee/detail.py`: medium and low copies of a plain model (no textures, skins or vertex colours), made with `manifold3d` when first asked for and kept beside the stills. Parts, joints, physics and movements are unchanged. Over the 50 USDCraft assets: 1,070,000 triangles in full, 201,000 medium, 135,000 low. A shape that is not a closed solid (the bathtub, most of the crutch) is kept as it is.

@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 import uvicorn
 from fastapi.testclient import TestClient
+from strata_python.clients.taxonomy_memory import MemoryTaxonomy
 from strata_python.model3d import gltf
 from strata_python.testing import assert_openapi_current
 
@@ -116,3 +117,9 @@ def test_a_still_has_looks_and_realistic_says_what_it_needs(stocked: TestClient,
     assert stocked.get("/api/v1/models/carrot/still.png?look=toon").content[:4] == b"\x89PNG"
     refused = stocked.get("/api/models/3/still.png?look=realistic")
     assert (refused.status_code, "Blender" in refused.json()["detail"]) == (400, True)
+
+
+def test_match_over_http_answers_and_says_when_meaning_is_away(client: TestClient, taxonomy: MemoryTaxonomy):
+    assert client.get("/api/v1/match", params={"name": "anything"}).json() == []
+    taxonomy.meaning_down = True
+    assert client.get("/api/v1/match", params={"name": "anything"}).status_code == 503

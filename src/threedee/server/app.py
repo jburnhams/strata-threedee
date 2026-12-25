@@ -17,6 +17,7 @@ error answers ({detail, payload}) and the web app's pages. This app's own routes
 
 For the other apps, by name (404 when there is none, so the caller can use a picture instead):
 
+    GET  /api/v1/match?name=&limit=              things nearest a name in meaning (strata-taxonomy)
     GET  /api/v1/models/{name}/meta?variant=
     GET  /api/v1/models/{name}/model.glb?variant=
     GET  /api/v1/models/{name}/still.png?variant=&look=
@@ -192,6 +193,14 @@ def create_app() -> FastAPI:
     def still(sha256: str, look: thumbs.Look, size: int | None, detail: Level, cache: str) -> FileResponse:
         path = library.still_path(sha256, look, size, detail)
         return FileResponse(path, media_type=PNG, headers={"Cache-Control": cache})
+
+    @app.get("/api/v1/match")
+    def get_match(
+        s: DbSession,
+        name: Annotated[str, Query(max_length=120)],
+        limit: Annotated[int, Query(ge=1, le=20)] = 5,
+    ) -> list[library.Match]:
+        return library.match(s, name, limit)
 
     @app.get("/api/v1/concepts/{concept_id}/meta")
     def get_concept_meta(concept_id: int, s: DbSession, variant: str = "") -> library.ModelDetail:

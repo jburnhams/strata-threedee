@@ -4,6 +4,8 @@ from pathlib import Path
 import pytest
 from shapes import ENTRIES, a_pack, reader
 from sqlalchemy.orm import Session
+from strata_python.clients.taxonomy import Near, Unavailable
+from strata_python.clients.taxonomy_memory import MemoryTaxonomy
 from strata_python.model3d import gltf
 
 from threedee import importer, library, settings
@@ -139,3 +141,15 @@ def test_each_look_is_cached_apart(library_db: Session, monkeypatch: pytest.Monk
     assert len(set(paths.values())) == 4
     with open(paths["realistic"], "rb") as f:
         assert f.read() == b"lit"
+
+
+def test_a_name_nothing_is_called_is_matched_by_meaning(library_db: Session, taxonomy: MemoryTaxonomy):
+    carrot = library.find(library_db, "carrot")
+    taxonomy.nearby = [Near(library.detail(library_db, carrot.id).concept_id, "carrot", 0.2, True)]
+    (hit,) = library.match(library_db, "orange root")
+    assert (hit.name, hit.model_id, hit.close) == ("carrot", carrot.id, True)
+    with pytest.raises(ValueError, match="Say what"):
+        library.match(library_db, "  ")
+    taxonomy.meaning_down = True
+    with pytest.raises(Unavailable):
+        library.match(library_db, "orange root")
