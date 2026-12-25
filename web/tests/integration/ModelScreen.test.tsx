@@ -27,6 +27,21 @@ describe('Model', () => {
     expect(row('Width, height, depth')).toHaveTextContent('–')
   })
 
+  it('offers a ride only for a model whose file declares a vehicle', { timeout: 30_000 }, async () => {
+    mock.models = mock.models.map(m => (m.id === 3 ? { ...m, vehicle: 'bicycle' } : m))
+    const plain = openApp('/models/1')
+    await screen.findByRole('radio', { name: 'Flat' })
+    expect(screen.queryByRole('radio', { name: 'Ride' })).not.toBeInTheDocument()
+    plain.unmount()
+
+    const { user } = openApp('/models/3')
+    await user.click(await screen.findByRole('radio', { name: 'Ride' }))
+    // The player takes the viewer's place once it has been fetched, so the look and its picture go too.
+    await waitFor(() => expect(screen.queryByRole('radio', { name: 'Flat' })).not.toBeInTheDocument(), { timeout: 20_000 })
+    expect(screen.queryByRole('link', { name: 'Download this picture' })).not.toBeInTheDocument()
+    expect(await screen.findByText('Loading cushion…')).toBeInTheDocument()
+  })
+
   it('draws it in the look chosen, and offers that picture', async () => {
     const { user } = openApp('/models/3')
     const picture = await screen.findByRole('link', { name: 'Download this picture' })

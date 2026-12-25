@@ -272,6 +272,10 @@
       "title": "Variant",
       "type": "string"
      },
+     "vehicle": {
+      "title": "Vehicle",
+      "type": "string"
+     },
      "width": {
       "title": "Width",
       "type": "number"
@@ -297,6 +301,7 @@
      "height",
      "depth",
      "real_size",
+     "vehicle",
      "author",
      "source",
      "pack_title",

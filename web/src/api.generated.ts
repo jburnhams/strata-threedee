@@ -477,6 +477,8 @@ export interface components {
             triangles: number;
             /** Variant */
             variant: string;
+            /** Vehicle */
+            vehicle: string;
             /** Width */
             width: number;
         };
