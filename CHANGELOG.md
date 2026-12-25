@@ -4,6 +4,13 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-25
 
+**The bicycle in parts, so that it can move.** Asked: try physics and make the bicycle work fully, then keep it.
+
+- **new** `made/motion/bicycle.py`: builds it as seven jointed nodes with `Ride` and `Pedal` clips, draft
+  KHR_physics_rigid_bodies joints and a KHR_interactivity tap. Not imported into the library.
+- **new** `made/motion/bicycle-ride.json`: 16 seconds ridden in Havok, recorded so building needs no physics engine.
+- `made/README.md`: says so.
+
 **Pictures of a model in four looks.** Asked: different rendering options, from super realistic to flattened 2D.
 - `src/threedee/thumbs.py`: `toon` and `flat` beside the standard still, with an ink outline; standard is unchanged.
 - **new** `src/threedee/realistic.py`, `src/threedee/blender/render.py`: a path-traced picture (Cycles, on the CPU) by a Python named in `THREEDEE_BLENDER_PYTHON`.
