@@ -219,3 +219,54 @@ def test_each_shape_collides_as_its_hull_and_a_vehicle_is_named():
     )
     assert len(shapes) == 2
     assert doc["scenes"][0]["extras"]["strata"]["vehicle"]["frame"] == "base"
+
+
+LEVELLED = """
+from modelkit import Material, Model, cylinder
+WOOD = Material("wood", (0.6, 0.4, 0.2))
+def build(detail="full"):
+    m = Model("post")
+    sides = {"full": 48, "medium": 24, "low": 8}[detail]
+    m.part("post", mass=1).add(cylinder(0.1, 1.0, sections=sides), WOOD, at=(0, 0, 0.5))
+    if detail == "low" and EXTRA:
+        m.part("cap", mass=1).add(cylinder(0.1, 0.1), WOOD, at=(0, 0, 1.04))
+        m.joint("on", "fixed", "post", "cap", origin=(0, 0, 1.0))
+    return m
+EXTRA = False
+"""
+
+
+def test_a_program_with_levels_is_built_at_each(tmp_path: Path):
+    source = tmp_path / "post.py"
+    source.write_text(LEVELLED, "utf-8")
+    report = run(source, tmp_path / "full")
+    assert report["ok"], report
+    levels = report["facts"]["levels"]
+    assert levels["low"] < levels["medium"] < report["facts"]["triangles"]
+    assert (tmp_path / "full" / "low.glb").is_file()
+    low = run(source, tmp_path / "low", detail="low")
+    assert low["ok"]
+    assert low["facts"]["detail"] == "low"
+    assert low["facts"]["triangles"] == levels["low"]
+
+
+def test_a_level_with_other_parts_is_a_problem(tmp_path: Path):
+    source = tmp_path / "post.py"
+    source.write_text(LEVELLED.replace("EXTRA = False", "EXTRA = True"), "utf-8")
+    report = run(source, tmp_path / "out")
+    assert not report["ok"]
+    assert "at low detail: its parts or joints differ from the full model's" in report["problems"]
+
+
+def test_a_plain_program_has_only_its_full_detail(tmp_path: Path):
+    source = tmp_path / "chest.py"
+    source.write_text(CHEST, "utf-8")
+    report = run(source, tmp_path / "out", detail="low")
+    assert report["facts"]["detail"] == "full"
+
+
+def test_shapes_take_their_segment_counts():
+    assert len(sphere(1, subdivisions=1).faces) < len(sphere(1).faces)
+    assert len(capsule(1, 1, sections=8).faces) < len(capsule(1, 1).faces)
+    assert len(torus(1, 0.2, 12, 6).faces) < len(torus(1, 0.2).faces)
+    assert len(box((1, 1, 1), bevel=0.1, subdivisions=1).faces) < len(box((1, 1, 1), bevel=0.1).faces)
