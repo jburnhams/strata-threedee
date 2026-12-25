@@ -59,7 +59,7 @@ models = [
     { name = "saucepan", file = "pot_A", category = "kitchen", aliases = ["pot", "cooking pot"], tags = "cooking" },
     { name = "saucepan", variant = "with stew", file = "pot_A_stew", category = "kitchen", tags = "cooking" },
     { name = "frying pan", file = "pan_A", category = "kitchen", aliases = ["pan"], tags = "cooking" },
-    { name = "kitchen knife", file = "knife", category = "kitchen", aliases = ["knife"], tags = "cutlery" },
+    { name = "kitchen knife", file = "knife", category = "kitchen", tags = "cutlery" },
     { name = "chopping board", file = "cuttingboard", category = "kitchen", aliases = ["cutting board"], tags = "cooking" },
     { name = "dish rack", file = "dishrack", category = "kitchen", aliases = ["drying rack"], tags = "washing" },
     { name = "dish rack", variant = "with plates", file = "dishrack_plates", category = "kitchen", tags = "washing" },
