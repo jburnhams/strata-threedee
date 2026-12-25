@@ -27,7 +27,9 @@ from threedee.models import TAXONOMY, Alias, Concept, Model, Pack
 LICENCES = frozenset({"CC0-1.0", "CC-BY-4.0"})  # what the library takes: free to change, sell and pass on
 # Names are the ones Etch and the word lists use ("flag:france", "piñata"), so only what would break a URL
 # or a query is refused.
-Name = Annotated[str, Field(pattern=r"^[^\sA-Z/?#%](?:[^\nA-Z/?#%]*[^\sA-Z/?#%])?$", max_length=120)]
+Name = Annotated[
+    str, Field(pattern=r"^[^\sA-Z/?#%\\.\x00-\x1f](?:[^A-Z/?#%\\\x00-\x1f]*[^\sA-Z/?#%\\\x00-\x1f])?$", max_length=120)
+]
 
 
 class _Strict(BaseModel):

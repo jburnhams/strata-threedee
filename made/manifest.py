@@ -1,10 +1,12 @@
 """Writes `src/threedee/packs/made.toml`, the list the library imports our own models by, from a full build.
 
-    uv run python made/manifest.py build/ categories.json
+    uv run python made/manifest.py build/ [categories.json]
     uv run threedee import made --folder build/
 
-`categories.json` is {name: category} for what has one; flags are "flag" and the rest "object". A name another pack
-already has (its own or an alias) is left to that pack."""
+It needs the report of a whole build (`build.py` with no modules and no `--only`, nothing failed). A model already listed
+keeps its category; `categories.json`, {name: category}, sets others, else "object" (flags are "flag"). A flag also
+answers to "flag of <country>", so a search for the country finds it. A name another pack already has (its own or an
+alias) is left to that pack."""
 
 import json
 import re
@@ -25,16 +27,19 @@ models = [
 """
 
 
-def main(build: Path, categories: Path) -> None:
-    category = json.loads(categories.read_text("utf-8"))
+def main(build: Path, categories: Path | None = None) -> None:
+    listed = PACKS / "made.toml"
+    category: dict[str, str] = {}
+    if listed.exists():
+        category = {e["name"]: e["category"] for e in tomllib.loads(listed.read_text("utf-8"))["models"]}
+    if categories:
+        category |= json.loads(categories.read_text("utf-8"))
     taken: set[str] = set()
     for path in PACKS.glob("*.toml"):
         if path.stem != "made":
             for e in tomllib.loads(path.read_text("utf-8"))["models"]:
                 taken |= {e["name"], *e.get("aliases", [])}
-    built: dict[str, dict[str, str]] = {}
-    for report in build.glob("report-*.json"):
-        built |= json.loads(report.read_text("utf-8"))
+    built: dict[str, dict[str, str]] = json.loads((build / "report-all.json").read_text("utf-8"))
     lines = []
     for slug, m in sorted(built.items(), key=lambda kv: (kv[1]["name"], kv[1]["variant"])):
         name = m["name"]
@@ -44,10 +49,12 @@ def main(build: Path, categories: Path) -> None:
         kind = re.sub(r"[^a-z0-9]+", " ", kind.lower()).strip()
         entry = {"name": name, "file": slug, "category": kind} | ({"variant": m["variant"]} if m["variant"] else {})
         pairs = ", ".join(f"{k} = {json.dumps(v, ensure_ascii=False)}" for k, v in entry.items())
+        if name.startswith("flag:"):
+            entry["aliases"] = [f"flag of {name.removeprefix('flag:')}"]
         lines.append(f"    {{ {pairs} }},\n")
     (PACKS / "made.toml").write_text(HEAD + "".join(lines) + "]\n", "utf-8")
     print(f"{len(lines)} models listed")
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), Path(sys.argv[2]))
+    main(*(Path(a) for a in sys.argv[1:3]))

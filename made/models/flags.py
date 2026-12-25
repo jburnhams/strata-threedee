@@ -22,7 +22,7 @@ def picture(entry):
     cache = MADE / "cache"
     cache.mkdir(exist_ok=True)
     svg = cache / f"{entry['sha1']}.svg"
-    if not svg.exists():
+    if not svg.exists() or hashlib.sha1(svg.read_bytes()).hexdigest() != entry["sha1"]:
         url = "https://commons.wikimedia.org/wiki/Special:FilePath/" + urllib.parse.quote(entry["title"][5:])
         request = urllib.request.Request(url, headers={"User-Agent": "strata-threedee-build/1.0"})
         time.sleep(1.5)  # Commons rate-limits bursts

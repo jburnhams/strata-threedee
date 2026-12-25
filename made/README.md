@@ -22,7 +22,7 @@ checked against the SHA-1 in `flags.json`, and kept in `made/cache/`.
 ## Into the library
 
 ```bash
-uv run python made/manifest.py build/ categories.json   # rewrites src/threedee/packs/made.toml after models change
+uv run python made/manifest.py build/   # rewrites src/threedee/packs/made.toml after models change
 uv run threedee import made --folder build/
 ```
 

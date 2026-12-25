@@ -17,6 +17,7 @@ sys.path[:0] = [str(HERE), str(HERE / "models"), str(HERE.parent / "src")]
 
 import bpy  # noqa: E402
 import kit  # noqa: E402
+import numpy as np  # noqa: E402
 from mathutils import Vector  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
 from PIL import Image, ImageDraw  # noqa: E402
@@ -93,8 +94,27 @@ def build(fn, path):
         layers.active = layers[0]
         layers[0].active_render = True
     bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", export_yup=True, export_apply=True)
+    path.write_bytes(settled(path.read_bytes()))
     glb = gltf.Glb(path.read_bytes())
     return {"triangles": glb.triangles, "size": [round(v, 3) for v in (hi - lo)], "clumps": clumps}
+
+
+def settled(data):
+    """The GLB with each part's triangles in one order. Blender's bevel hands the same triangles back in a different
+    order from run to run, and the library takes new bytes for a new model."""
+    doc, binary = gltf.split_glb(data)
+    out = bytearray(binary)
+    for index in {p["indices"] for m in doc["meshes"] for p in m["primitives"] if "indices" in p}:
+        a = doc["accessors"][index]
+        view = doc["bufferViews"][a["bufferView"]]
+        start = view.get("byteOffset", 0) + a.get("byteOffset", 0)
+        kind = np.dtype(gltf.COMPONENTS[a["componentType"]])
+        faces = np.frombuffer(binary, kind, a["count"], start).reshape(-1, 3)
+        turn = (faces.argmin(axis=1)[:, None] + np.arange(3)) % 3  # smallest corner first, the winding kept
+        faces = np.take_along_axis(faces, turn, axis=1)
+        ordered = faces[np.lexsort(faces.T[::-1])].tobytes()
+        out[start : start + len(ordered)] = ordered
+    return gltf.join_glb(doc, bytes(out))
 
 
 def still(path, yaw, pitch):
@@ -150,9 +170,10 @@ def main():
         print(f"{name} {variant}: {facts['triangles']} tris, size {facts['size']}{warn}")
         report[path.stem] = {"name": name, "variant": variant, **facts}
         done.append((f"{name} {variant}", path))
-    (args.out / f"report-{'-'.join(Path(m).stem for m in args.modules) or 'all'}.json"[:200]).write_text(
-        json.dumps(report, indent=1)
-    )
+    # Only a whole build with nothing failed is "all": manifest.py lists the pack from that one.
+    whole = not (args.modules or args.only or failed)
+    name = "all" if whole else "-".join(Path(m).stem for m in args.modules) or "part"
+    (args.out / f"report-{name}.json"[:200]).write_text(json.dumps(report, indent=1))
     if args.sheet:
         sheet(done, args.sheet)
     sys.exit(1 if failed else 0)
