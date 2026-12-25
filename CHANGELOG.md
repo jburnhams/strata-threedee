@@ -4,6 +4,10 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-25
 
+**Player and monster downloads get their own names** — both were saved as `<name>-md2.zip`, because the server's filename overrides the page's.
+
+- `src/threedee/server/app.py`: an MD2 zip is named by kind (`-player`, `-monster`, `-model`); `tests/unit/test_export.py`.
+
 **Export to Quake 2 and OBJ** — Jonathan: add Quake 2 model export for players and monsters, as part of general export, with the common code in strata-python.
 
 - **new** `src/threedee/export.py`, `tests/unit/test_export.py`: a model as `strata_python.model3d`'s formats; the `quake2_palette` setting in `settings.py`.
