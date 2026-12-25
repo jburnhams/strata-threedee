@@ -50,7 +50,9 @@ def main() -> None:
         for wheel in sorted((args.wheels or Path(scratch)).rglob("*.whl")):
             with zipfile.ZipFile(wheel) as packed:
                 packed.extractall(args.out)
-    subprocess.run(["uv", "pip", "install", "--quiet", "--target", str(args.out), "--no-deps", *pins()], check=True)  # noqa: S603, S607
+    # uv.lock already held these to the release-age rule, with our own packages exempt: do not filter them again.
+    argv = ["uv", "pip", "install", "--quiet", "--exclude-newer", "2100-01-01", "--no-deps", "--target", str(args.out)]
+    subprocess.run([*argv, *pins()], check=True)  # noqa: S603
     for package in (KIT / "modelkit", KIT / "src/threedee"):
         shutil.copytree(package, args.out / package.name, ignore=shutil.ignore_patterns("__pycache__", "static"))
 
