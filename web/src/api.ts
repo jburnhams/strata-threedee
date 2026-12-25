@@ -35,7 +35,23 @@ export const keys = {
 
 /** A model's file and its picture: the bytes behind an id never change, so the browser may keep both. */
 export const glbUrl = (id: number) => api.url(`/api/models/${id}/model.glb`)
-export const stillUrl = (id: number) => api.url(`/api/models/${id}/still.png`)
+export const stillUrl = (id: number, look: Look = 'standard') =>
+  api.url(`/api/models/${id}/still.png${look === 'standard' ? '' : `?look=${look}`}`)
+
+/** The ways a model is drawn, in the viewer and as a picture. The first is the one a page opens on. */
+export const looks = [
+  { value: 'standard', label: 'Standard' },
+  { value: 'realistic', label: 'Realistic' },
+  { value: 'toon', label: 'Toon' },
+  { value: 'flat', label: 'Flat' },
+] as const
+export type Look = (typeof looks)[number]['value']
+
+export type Exported = 'player' | 'monster' | 'obj'
+
+/** A zip of a model as another program's files: a Quake 2 player or monster, or OBJ. */
+export const exportUrl = (id: number, as: Exported) =>
+  api.url(`/api/models/${id}/export?${as === 'obj' ? 'format=obj' : `format=md2&kind=${as}`}`)
 
 /** The path another app asks for this model by: its name, and its variant when it has one. */
 export function namedPath(m: Pick<ModelSummary, 'name' | 'variant'>): string {

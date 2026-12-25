@@ -3,8 +3,9 @@ import io
 import numpy as np
 from PIL import Image
 from shapes import box
+from strata_python.model3d import gltf
 
-from threedee import gltf, thumbs
+from threedee import thumbs
 
 
 def still(node=None, change=lambda doc: None, colour=(200, 40, 40), look="standard"):

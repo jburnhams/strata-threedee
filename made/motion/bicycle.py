@@ -5,7 +5,7 @@
 The library's `bicycle` (models/vehicle_1.py) is one joined mesh, so it cannot turn a wheel; this builds the same shapes
 as seven nodes, each with its pivot at its axle. `bicycle-ride.json` is 16 seconds of it ridden in Havok (Babylon.js,
 headless), world position and quaternion of each part at 30 a second: recorded, so this needs no physics engine.
-Not imported into the library. Needs bpy and numpy, as build.py does.
+Not imported into the library. Needs what build.py does (made/README.md).
 
 Joints and mass are written as the draft KHR_physics_rigid_bodies describes them (no viewer reads them yet). Only the
 wheels have colliders, and no inertia is given: enough to roll it, not for an engine to tip it over realistically. Tapping
@@ -28,7 +28,7 @@ from kit import box, cyl, rod, torus  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 from vehicle_1 import loft  # noqa: E402
 
-from threedee import gltf  # noqa: E402
+from strata_python.model3d import gltf  # noqa: E402
 from threedee.real import PHYSICS, SHAPES  # noqa: E402
 
 TYRE, GREY, DARK, LIGHT, TEAL = "#2b2b2b", "#9a9a9a", "#454545", "#cfcfcf", "#3f98a6"

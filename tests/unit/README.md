@@ -9,7 +9,7 @@ Fast and isolated: synthetic data, a migrated SQLite copy per test for the recor
 | Module | Tests | Coverage | Status | Notes |
 | --- | --- | --- | --- | --- |
 | `settings.py` | `test_settings.py` | 100% | done | the files follow the home folder |
-| `gltf.py` | `test_gltf.py` | 99% | done | packing, references away from the model, transforms and mirrors, materials, every refusal with its reason |
+| `export.py` | `test_export.py` | 100% | done | names, the palette setting, both zip routes; the formats themselves are tested in strata-python |
 | `thumbs.py` | `test_thumbs.py` | 97% | done | fit, light, texture, depth, back faces, colours on points |
 | `importer.py` | `test_importer.py` | 100% | done | the shipped packs are whole; first import, re-import, replaced and rejected models, skipped files, licences, aliases; fetching over real HTTP |
 | `library.py` | `test_library.py` | 100% | done | names, aliases and variants, search, paging, facets, decisions, stills |

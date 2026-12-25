@@ -7,8 +7,9 @@ from pathlib import Path
 import pytest
 from PIL import Image
 from shapes import box
+from strata_python.model3d import gltf
 
-from threedee import gltf, realistic
+from threedee import realistic
 
 
 def boxed(tmp_path: Path) -> str:

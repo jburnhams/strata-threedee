@@ -18,8 +18,7 @@ from typing import Literal
 import numpy as np
 from numpy.typing import NDArray
 from PIL import Image
-
-from threedee.gltf import Floats, Glb, Surface
+from strata_python.model3d.gltf import Floats, Glb, Surface
 
 Look = Literal["realistic", "standard", "toon", "flat"]
 Drawn = Literal["standard", "toon", "flat"]  # the looks drawn here

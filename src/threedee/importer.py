@@ -20,8 +20,9 @@ from strata_python.clients.taxonomy import ConceptName
 from strata_python.contracts import ApiModel
 from strata_python.files import inside
 from strata_python.http import Http
+from strata_python.model3d import gltf
 
-from threedee import __version__, gltf, real, settings
+from threedee import __version__, real, settings
 from threedee.library import MODELS, VOCABULARY
 from threedee.models import Concept, Model, Pack
 

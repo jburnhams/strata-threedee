@@ -6,7 +6,7 @@ the openly licensed packs do not have, so that everything Etch has a picture of,
 
 ```bash
 uv venv --python 3.13 venv                     # bpy's wheels need exactly 3.13
-uv pip install --python venv/bin/python bpy==5.3.1 numpy pillow
+uv pip install --python venv/bin/python bpy==5.3.1 numpy pillow "strata-python[model3d]>=1.2.2,<2"
 venv/bin/python made/build.py --out build/     # every model, from the repository root
 venv/bin/python made/build.py food_1 --only "red apple" --out build/ --sheet sheet.png
 ```

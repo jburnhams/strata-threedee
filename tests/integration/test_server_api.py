@@ -9,9 +9,8 @@ from contextlib import AbstractContextManager
 
 import pytest
 from fastapi import FastAPI
+from strata_python.model3d import gltf
 from strata_python.testing import CliResult
-
-from threedee import gltf
 
 Cli = Callable[..., CliResult]  # the `cli` fixture (tests/integration/conftest.py)
 

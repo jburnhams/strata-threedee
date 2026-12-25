@@ -11,12 +11,14 @@ error answers ({detail, payload}) and the web app's pages. This app's own routes
     GET  /api/models/{id}/model.glb         its file      (an id always means the same bytes, so both are kept for good)
     GET  /api/models/{id}/still.png?look=   its picture: standard (the thumbnail), toon, flat or realistic
     POST /api/models/{id}/decision {action, note}   approve, reject or reopen it, or prefer it for its name
+    GET  /api/models/{id}/export?format=md2&kind=&name=&skin=&height=   a zip of it in another format (`export`)
 
 For the other apps, by name (404 when there is none, so the caller can use a picture instead):
 
     GET  /api/v1/models/{name}/meta?variant=
     GET  /api/v1/models/{name}/model.glb?variant=
     GET  /api/v1/models/{name}/still.png?variant=&look=
+    GET  /api/v1/models/{name}/export?variant=&format=&kind=&skin=&height=
 
 Every other path serves the web app (`server/static/index.html` when built with `cd web && npm run build`, else the
 plain stand-in `landing.html`). The routes are typed, so `./threedee openapi` writes `web/openapi.json` and the web
@@ -27,15 +29,17 @@ from collections.abc import Sequence
 from typing import Annotated, Any
 
 from fastapi import FastAPI, Query
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from strata_python import web
 from strata_python.clients.taxonomy import Unavailable
 from strata_python.contracts import Page
 from strata_python.db.web import DbSession, add_database
+from strata_python.model3d.export import Options
+from strata_python.model3d.quake2 import Kind
 
-from threedee import __version__, db, library, settings, system, thumbs
+from threedee import __version__, db, export, library, settings, system, thumbs
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(HERE, "static")
@@ -44,7 +48,7 @@ COMMIT = web.source_commit(__file__)  # None when installed from a wheel
 
 FOREVER = "public, max-age=31536000, immutable"  # a model's id never comes to mean other bytes
 BY_NAME = "public, max-age=300"  # a name's answer can change when a person prefers another model
-GLB, PNG = "model/gltf-binary", "image/png"
+GLB, PNG, ZIP = "model/gltf-binary", "image/png", "application/zip"
 
 
 def _binary(media_type: str) -> dict[int | str, dict[str, Any]]:
@@ -54,6 +58,15 @@ def _binary(media_type: str) -> dict[int | str, dict[str, Any]]:
 class DecisionIn(BaseModel):
     action: library.Action
     note: str = ""
+
+
+def _zipped(s: Session, model_id: int, format: str, options: Options) -> Response:
+    out = export.of_model(s, model_id, format, options)
+    name = options.name or export.slug(library.detail(s, model_id).name)
+    # The kind, not the format: this name wins over the page's `download`, and a player and a monster must not collide.
+    suffix = options.kind if format == "md2" else format
+    headers = {"Content-Disposition": f'attachment; filename="{name}-{suffix}.zip"'}
+    return Response(out.zip(), media_type=ZIP, headers=headers)
 
 
 def create_app() -> FastAPI:
@@ -103,6 +116,31 @@ def create_app() -> FastAPI:
     @app.post("/api/models/{model_id}/decision")
     def post_decision(model_id: int, b: DecisionIn, s: DbSession) -> library.ModelDetail:
         return library.decide(s, model_id, b.action, b.note)
+
+    @app.get("/api/models/{model_id}/export", response_class=Response, responses=_binary(ZIP))
+    def get_export(
+        model_id: int,
+        s: DbSession,
+        format: str = "md2",
+        kind: Kind = "model",
+        name: str = "",
+        skin: str = "skin",
+        height: float | None = None,
+    ) -> Response:
+        return _zipped(s, model_id, format, Options(name=name, kind=kind, skin=skin, height=height))
+
+    @app.get("/api/v1/models/{name}/export", response_class=Response, responses=_binary(ZIP))
+    def get_named_export(
+        name: str,
+        s: DbSession,
+        variant: str = "",
+        format: str = "md2",
+        kind: Kind = "model",
+        skin: str = "skin",
+        height: float | None = None,
+    ) -> Response:
+        m = library.find(s, name, variant)
+        return _zipped(s, m.id, format, Options(name="", kind=kind, skin=skin, height=height))
 
     @app.get("/api/v1/models/{name}/meta")
     def get_named(name: str, s: DbSession, variant: str = "") -> library.ModelDetail:

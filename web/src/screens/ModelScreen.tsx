@@ -14,9 +14,24 @@ import {
   ReviewActions,
   Skeleton,
   TextLink,
+  ToggleGroup,
   useLoad,
+  useSearchParam,
 } from 'strata-react'
-import { type Action, api, fullName, glbUrl, keys, type ModelDetail, namedPath, statusWords, stillUrl } from '../api'
+import {
+  type Action,
+  api,
+  fullName,
+  exportUrl,
+  glbUrl,
+  keys,
+  type Look,
+  looks,
+  type ModelDetail,
+  namedPath,
+  statusWords,
+  stillUrl,
+} from '../api'
 
 const ModelViewer = lazy(() => import('strata-react/model').then(m => ({ default: m.ModelViewer })))
 
@@ -62,13 +77,31 @@ function ModelSkeleton() {
 }
 
 function ModelView({ m }: { m: ModelDetail }) {
+  const [look] = useSearchParam<Look>('look', { default: 'standard', parse: raw => looks.some(l => l.value === raw) })
   // DataView puts one element between the shell's grid and these, so the gap between them is set again here.
   return (
     <div className="grid gap-8">
       <PageHeader title={fullName(m)} scope={statusWords[m.status]} finding={{ text: describeModel(m) }} />
       <div className="grid items-start gap-8 md:grid-cols-2">
         <Suspense fallback={<Skeleton className="aspect-square w-full" />}>
-          <ModelViewer src={glbUrl(m.id)} still={stillUrl(m.id)} label={fullName(m)} />
+          <div className="grid min-w-0 gap-3">
+            <ToggleGroup label="Look" param="look" options={looks} className="justify-self-start" />
+            {/* A realistic picture takes a while to draw the first time, so the standard one stands in for it. */}
+            <ModelViewer
+              src={glbUrl(m.id)}
+              still={stillUrl(m.id, look === 'realistic' ? 'standard' : look)}
+              look={look}
+              label={fullName(m)}
+            />
+            <ButtonLink
+              href={stillUrl(m.id, look)}
+              download={`${fullName(m)}, ${look}.png`}
+              variant="outline"
+              className="justify-self-start"
+            >
+              Download this picture
+            </ButtonLink>
+          </div>
         </Suspense>
         <div className="grid gap-8">
           <Decide m={m} />
@@ -84,6 +117,25 @@ function ModelView({ m }: { m: ModelDetail }) {
               </ButtonLink>
               <ButtonLink to={`/?q=${encodeURIComponent(m.name)}`} variant="outline">
                 Other models of {m.name}
+              </ButtonLink>
+            </div>
+          </section>
+          <section aria-labelledby="export" className="grid gap-3">
+            <h2 id="export" className="type-heading">
+              Export
+            </h2>
+            <p className="type-body-sm text-muted-foreground">
+              A zip to unpack over a Quake 2 game or mod folder, or the still shape for another 3D tool.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <ButtonLink href={exportUrl(m.id, 'player')} download={`${m.name}-player.zip`} variant="outline">
+                Quake 2 player
+              </ButtonLink>
+              <ButtonLink href={exportUrl(m.id, 'monster')} download={`${m.name}-monster.zip`} variant="outline">
+                Quake 2 monster
+              </ButtonLink>
+              <ButtonLink href={exportUrl(m.id, 'obj')} download={`${m.name}-obj.zip`} variant="outline">
+                OBJ
               </ButtonLink>
             </div>
           </section>

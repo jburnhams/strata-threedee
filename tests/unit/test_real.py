@@ -3,8 +3,9 @@ import json
 import numpy as np
 import pytest
 from shapes import box
+from strata_python.model3d import gltf
 
-from threedee import gltf, importer, real
+from threedee import importer, real
 
 
 def glb(node=None) -> bytes:

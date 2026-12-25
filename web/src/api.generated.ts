@@ -88,6 +88,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/models/{model_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Export */
+        get: operations["get_export_api_models__model_id__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/models/{model_id}/model.glb": {
         parameters: {
             query?: never;
@@ -149,6 +166,23 @@ export interface paths {
         };
         /** Get System */
         get: operations["get_system_api_system_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/models/{name}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Named Export */
+        get: operations["get_named_export_api_v1_models__name__export_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -430,7 +464,10 @@ export interface components {
             [key: string]: unknown;
         };
         /** ThreedeeSettings */
-        ThreedeeSettings: Record<string, never>;
+        ThreedeeSettings: {
+            /** Quake2 Palette */
+            quake2_palette: string;
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -597,6 +634,43 @@ export interface operations {
             };
         };
     };
+    get_export_api_models__model_id__export_get: {
+        parameters: {
+            query?: {
+                format?: string;
+                kind?: "model" | "player" | "monster";
+                name?: string;
+                skin?: string;
+                height?: number | null;
+            };
+            header?: never;
+            path: {
+                model_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_file_api_models__model_id__model_glb_get: {
         parameters: {
             query?: never;
@@ -732,6 +806,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StrataThreedeeSystemInfo"];
+                };
+            };
+        };
+    };
+    get_named_export_api_v1_models__name__export_get: {
+        parameters: {
+            query?: {
+                variant?: string;
+                format?: string;
+                kind?: "model" | "player" | "monster";
+                skin?: string;
+                height?: number | null;
+            };
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
