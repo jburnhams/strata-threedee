@@ -15,7 +15,7 @@ A model's page has download buttons, and the command line does the same with mor
 ./threedee set quake2_palette /home/ada/quake2/baseq2/pak0.pak    # for the original game's colours
 ```
 
-The model's clips fill the game's frames (`--clip run=Gallop` picks one); a model with no rig is moved as one piece, so it can still lunge and fall. To replace a stock monster pass its own `tris.md2` (from your copy of the game) as `--like`: the frame numbers are fixed in the game's code. A model of more than 2048 points or 4096 triangles is refused. The formats are [strata-python's `model3d`](https://github.com/jburnhams/strata-python#3d-models). Over HTTP: `GET /api/v1/models/{name}/export?format=md2&kind=player`.
+The model's clips fill the game's frames (`--clip run=Gallop` picks one); a model with no rig is moved as one piece, so it can still lunge and fall. To replace a stock monster pass its own `tris.md2` (from your copy of the game) as `--like`: the frame numbers are fixed in the game's code. An MD2 export of more than 2048 points or 4096 triangles is refused. The formats are [strata-python's `model3d`](https://github.com/jburnhams/strata-python#3d-models). Over HTTP: `GET /api/v1/models/{name}/export?format=md2&kind=player`.
 
 ## Quick start
 

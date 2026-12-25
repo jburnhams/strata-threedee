@@ -78,9 +78,18 @@ def test_a_model_is_written_out_for_quake(checkout: str, tmp_path: Path, capsys:
     out = tmp_path / "car.zip"
     assert cli.main(["export", "car", "--format", "obj", "--as", "beetle", "-o", str(out)]) == 0
     assert out.is_file()
-    for wrong in (["apple"], ["car", "--clip", "run"], ["car", "--clip", "run=Fly"], ["car", "--like", "gone.md2"]):
-        with pytest.raises(SystemExit):
+    # Matched on what was said, so a flag the parser stopped knowing cannot pass as a refusal.
+    for wrong, said in (
+        (["apple"], "apple"),
+        (["car", "--clip", "run"], "--clip"),
+        (["car", "--clip", "run=Fly"], "Fly"),
+        (["car", "--like", "gone.md2"], "gone.md2"),
+    ):
+        capsys.readouterr()
+        with pytest.raises(SystemExit) as stopped:
             cli.main(["export", *wrong, "-o", str(out)])
+        refusal = f"{stopped.value}{capsys.readouterr().err}"
+        assert said in refusal and "unrecognized arguments" not in refusal
 
 
 def test_a_picture_in_a_look(checkout: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):

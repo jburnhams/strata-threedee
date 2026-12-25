@@ -2,7 +2,7 @@
 
     python made/build.py [MODULE ...] --out build/ [--sheet sheet.png] [--only NAME]
 
-Needs Python 3.13 with bpy, numpy and pillow (made/README.md)."""
+Needs Python 3.13 with bpy, numpy, pillow and strata-python[model3d] (made/README.md)."""
 
 import argparse
 import importlib
@@ -22,7 +22,9 @@ from mathutils import Vector  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
 from PIL import Image, ImageDraw  # noqa: E402
 
-from threedee import gltf, thumbs  # noqa: E402
+from strata_python.model3d import gltf  # noqa: E402
+
+from threedee import thumbs  # noqa: E402
 
 TRIANGLES = 12000
 
