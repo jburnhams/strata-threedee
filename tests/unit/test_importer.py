@@ -11,7 +11,15 @@ from threedee.models import Model
 
 def test_the_packs_in_the_repository_are_whole():
     packs = importer.packs()
-    assert set(packs) == {"kaykit-city", "kaykit-furniture", "kaykit-restaurant", "low-poly", "made", "usdcraft"}
+    assert set(packs) == {
+        "kaykit-city",
+        "kaykit-furniture",
+        "kaykit-restaurant",
+        "low-poly",
+        "made",
+        "movers",
+        "usdcraft",
+    }
     meant: dict[str, str] = {}
     for m in packs.values():
         assert m.licence in importer.LICENCES
