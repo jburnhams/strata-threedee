@@ -5,7 +5,7 @@ from shapes import ENTRIES, a_pack, box, pack_files, reader
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from threedee import importer, library, settings
+from threedee import importer, library, real, settings
 from threedee.models import Model
 
 
@@ -128,3 +128,47 @@ def test_a_checkout_is_read_and_never_left(tmp_path):
     with pytest.raises(ValueError, match="outside"):
         read("../secret")
     assert settings.files().folder.endswith("models")
+
+
+def test_a_sized_entry_goes_in_to_scale(db_session: Session):
+    entry = ENTRIES[0].model_copy(update={"size": real.Size("h", 0.2, 0.1)})
+    importer.load(db_session, "shapes", a_pack(models=[entry]), reader())
+    m = library.find(db_session, "carrot")
+    assert (m.height, m.real_size) == (pytest.approx(0.2), True)
+
+
+def test_new_bytes_keep_the_concept_a_person_chose_and_keep_waiting(library_db: Session):
+    old = library_db.get_one(Model, 1)
+    car = library_db.get_one(Model, 3)
+    old.concept_id, old.status, old.tags = car.concept_id, "candidate", "toy"
+    library_db.commit()
+    importer.load(
+        library_db, "shapes", a_pack(revision="b" * 40), reader(pack_files() | box("carrot", {"scale": [1, 7, 1]}))
+    )
+    new = library_db.get_one(Model, 5)
+    assert (new.concept_id, new.status, new.tags) == (car.concept_id, "candidate", "toy")
+
+
+def test_an_entry_with_its_own_url_is_read_from_there(http_server, db_session: Session):
+    files = pack_files()
+    for name, data in files.items():
+        http_server.route("GET", f"/other/{name}", data)
+    # The pattern only lets a pinned GitHub file into a pack's TOML; `model_copy` skips it for the local server.
+    entry = ENTRIES[0].model_copy(update={"url": f"{http_server.url}/other/carrot.gltf"})
+    m = a_pack(models=[entry])
+    read = importer.from_github(m, http_server.url)
+    assert read(entry.url) == files["carrot.gltf"]
+    r = importer.load(db_session, "shapes", m, read)
+    assert (r.added, r.skipped) == (1, [])
+
+
+@pytest.mark.parametrize("tail", ["../main/a.glb", "%2e%2e/main/a.glb", ".."])
+def test_an_entry_url_cannot_climb_out_of_its_commit(tail: str):
+    url = f"https://raw.githubusercontent.com/o/r/{'a' * 40}/{tail}"
+    with pytest.raises(ValueError, match="url"):
+        importer.Entry(name="a", file="a", category="b", url=url)
+
+
+def test_an_entry_url_must_be_pinned_to_a_commit():
+    with pytest.raises(ValueError, match="url"):
+        importer.Entry(name="a", file="a", category="b", url="https://raw.githubusercontent.com/o/r/main/a.glb")
