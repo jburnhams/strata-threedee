@@ -49,6 +49,7 @@ function withQuery(path: string, asked: Record<string, string>): string {
 const detailAsked = (level: Level) => (level === 'full' ? '' : level)
 
 /** A model's file and its picture: the bytes behind an id never change, so the browser may keep both. */
+export const soundUrl = (id: number) => api.url(`/api/sounds/${id}.wav`)
 export const glbUrl = (id: number, level: Level = 'full') =>
   api.url(withQuery(`/api/models/${id}/model.glb`, { detail: detailAsked(level) }))
 export const stillUrl = (id: number, look: Look = 'standard', level: Level = 'full') =>

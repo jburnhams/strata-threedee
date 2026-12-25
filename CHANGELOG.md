@@ -4,6 +4,13 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-25
 
+**Sounds with a model's movements.** Asked: make sounds available with the animations.
+
+- **new** `src/threedee/sounds.py`, the `sounds` table (`models.py` and its revision): a sound is of the thing (every model of it), for an action, with its source and licence.
+- `cli.py`: `sound add|list|remove`. `server/app.py`: `GET /api/sounds/{id}.wav`; `library.py`: `ModelDetail.sounds`, each with the clip it goes with; `export.py`: Quake 2 exports carry them.
+- `web/`: `ModelViewer` plays them with the movement, and the model page lists them. Takes strata-python 1.3.0 and strata-react 3.11.1 (whose screenshot runner waits for the models to be drawn).
+- `tests/unit/test_sounds.py`, `web/tests/integration/ModelScreen.test.tsx`, mocks, `README.md`.
+
 **Levels of detail, and candidates side by side.** Asked: export the USDCraft assets at different levels of complexity, with the choice in the UI, and show and compare several candidates for one concept.
 
 - **new** `src/threedee/detail.py`: medium and low copies of a plain model (no textures, skins or vertex colours), made with `manifold3d` when first asked for and kept beside the stills. Parts, joints, physics and movements are unchanged. Over the 50 USDCraft assets: 1,070,000 triangles in full, 201,000 medium, 135,000 low. A shape that is not a closed solid (the bathtub, most of the crutch) is kept as it is.

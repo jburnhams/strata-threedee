@@ -1,5 +1,5 @@
 import { expectOneFilledButton } from 'strata-react/testing'
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import { decisionFails, modelError } from '../../src/mocks/handlers'
 import { openApp, screen, waitFor, within } from '../utils/render'
 import { mock, server } from '../utils/server'
@@ -52,6 +52,19 @@ describe('Model', () => {
     await user.click(screen.getByRole('radio', { name: 'Realistic' }))
     expect(picture).toHaveAttribute('href', '/api/models/3/still.png?look=realistic')
     expect(document.querySelector('img')).toHaveAttribute('src', '/api/models/3/still.png')
+  })
+
+  it('lists what the thing sounds like, and plays one when asked', async () => {
+    // jsdom has no audio: only the noise is stood in for.
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
+    const moo = { id: 5, action: 'pain', at: 0, clip: '', source: 'made for a test', licence: 'CC0-1.0' }
+    const step = { ...moo, id: 6, action: 'walk', clip: 'Walk' } // one with a movement, which the viewer is given
+    mock.models = mock.models.map(m => (m.id === 3 ? { ...m, sounds: [moo, step] } : m))
+    const { user } = openApp('/models/3')
+    await user.click(await screen.findByRole('button', { name: 'Play pain' }))
+    expect((play.mock.contexts[0] as HTMLMediaElement).getAttribute('src')).toBe('/api/sounds/5.wav')
+    expect(screen.getAllByText('made for a test, CC0-1.0')).toHaveLength(2)
+    play.mockRestore()
   })
 
   it('gives a lighter copy of a model that has them', async () => {

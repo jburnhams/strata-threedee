@@ -13,6 +13,7 @@ error answers ({detail, payload}) and the web app's pages. This app's own routes
     GET  /api/models/{id}/model.glb         its file      (an id always means the same bytes, so both are kept for good)
     GET  /api/models/{id}/still.png?look=   its picture: standard (the thumbnail), toon, flat or realistic
     POST /api/models/{id}/decision {action, note}   approve, reject or reopen it, or prefer it for its name
+    GET  /api/sounds/{id}.wav               a sound of a model's thing (the model's record lists them)
     GET  /api/models/{id}/export?format=md2&kind=&name=&skin=&height=   a zip of it in another format (`export`)
 
 For the other apps, by name (404 when there is none, so the caller can use a picture instead):
@@ -44,7 +45,7 @@ from strata_python.db.web import DbSession, add_database
 from strata_python.model3d.export import Options
 from strata_python.model3d.quake2 import Kind
 
-from threedee import __version__, db, export, library, settings, system, thumbs
+from threedee import __version__, db, export, library, settings, sounds, system, thumbs
 from threedee.detail import Level
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -54,7 +55,7 @@ COMMIT = web.source_commit(__file__)  # None when installed from a wheel
 
 FOREVER = "public, max-age=31536000, immutable"  # a model's id never comes to mean other bytes
 BY_NAME = "public, max-age=300"  # a name's answer can change when a person prefers another model
-GLB, PNG, ZIP = "model/gltf-binary", "image/png", "application/zip"
+GLB, PNG, ZIP, WAV = "model/gltf-binary", "image/png", "application/zip", "audio/wav"
 
 
 def _binary(media_type: str) -> dict[int | str, dict[str, Any]]:
@@ -132,6 +133,10 @@ def create_app() -> FastAPI:
     ) -> FileResponse:
         path = library.still_path(library.sha_of(s, model_id), look, size, detail)
         return FileResponse(path, media_type=PNG, headers={"Cache-Control": FOREVER})
+
+    @app.get("/api/sounds/{sound_id}.wav", response_class=FileResponse, responses=_binary(WAV))
+    def get_sound(sound_id: int, s: DbSession) -> FileResponse:
+        return FileResponse(sounds.path(s, sound_id), media_type=WAV)
 
     @app.post("/api/models/{model_id}/decision")
     def post_decision(model_id: int, b: DecisionIn, s: DbSession) -> library.ModelDetail:
