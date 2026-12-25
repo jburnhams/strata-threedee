@@ -155,5 +155,7 @@ def test_a_name_nothing_is_called_is_matched_by_meaning(library_db: Session, tax
             turn_down(library_db, m.id)
     assert library.match(library_db, "orange root") == []
     taxonomy.meaning_down = True
+    assert library.match(library_db, "orange root") == []  # words still rank it, and it has no model left
+    taxonomy.nearby = []
     with pytest.raises(Unavailable):
         library.match(library_db, "orange root")
