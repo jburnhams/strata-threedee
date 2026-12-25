@@ -8,11 +8,11 @@ from strata_python.model3d import gltf
 from threedee import thumbs
 
 
-def still(node=None, change=lambda doc: None, colour=(200, 40, 40)):
+def still(node=None, change=lambda doc: None, colour=(200, 40, 40), look="standard"):
     files = box(node=node, colour=colour)
     doc, binary = gltf.split_glb(gltf.pack(files["box.gltf"], files.__getitem__))
     change(doc)
-    with Image.open(io.BytesIO(thumbs.draw(gltf.Glb(gltf.join_glb(doc, binary)), 64))) as im:
+    with Image.open(io.BytesIO(thumbs.draw(gltf.Glb(gltf.join_glb(doc, binary)), 64, look))) as im:
         assert (im.size, im.mode) == ((64, 64), "RGBA")
         return np.asarray(im).astype(int)
 
@@ -79,3 +79,12 @@ def test_colours_kept_on_the_points_are_used():
     im = still(change=change)
     drawn = im[im[..., 3] == 255]
     assert np.ptp(drawn[:, 0]) > 100
+
+
+def test_toon_and_flat_are_drawn_with_an_ink_outline():
+    standard = still()
+    for look in ("toon", "flat"):
+        drawn = still(look=look)
+        inked = (drawn[..., :3] == (28, 23, 20)).all(axis=2) & (drawn[..., 3] == 255)
+        assert inked.any()
+        assert (drawn != standard).any()

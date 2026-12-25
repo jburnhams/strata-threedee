@@ -15,7 +15,7 @@ from strata_python.contracts import ApiModel, Page
 from strata_python.files import write_bytes_atomic
 from strata_python.model3d import gltf
 
-from threedee import settings, thumbs
+from threedee import realistic, settings, thumbs
 from threedee.models import Concept, Decision, Model, Pack
 
 Action = Literal["approve", "reject", "reopen", "prefer"]
@@ -199,12 +199,18 @@ def glb_path(sha256: str) -> str:
     return path
 
 
-def still_path(sha256: str) -> str:
-    """The model's thumbnail, drawn the first time it is asked for."""
-    path = os.path.join(settings.stills(), f"{sha256}-v{thumbs.VERSION}.png")
+def still_path(sha256: str, look: thumbs.Look = "standard") -> str:
+    """The model's picture in one look, drawn the first time it is asked for. ValueError when a realistic one is asked
+    for and there is no Blender to draw it."""
+    suffix = "" if look == "standard" else f"-{look}"
+    path = os.path.join(settings.stills(), f"{sha256}-v{thumbs.VERSION}{suffix}.png")
     if not os.path.isfile(path):
-        with open(glb_path(sha256), "rb") as f:
-            write_bytes_atomic(path, thumbs.draw(gltf.Glb(f.read())))
+        source = glb_path(sha256)
+        if look == "realistic":
+            write_bytes_atomic(path, realistic.draw(source))
+        else:
+            with open(source, "rb") as f:
+                write_bytes_atomic(path, thumbs.draw(gltf.Glb(f.read()), look=look))
     return path
 
 

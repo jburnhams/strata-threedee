@@ -108,3 +108,11 @@ def test_system_settings_and_main(stocked: TestClient, monkeypatch: pytest.Monke
     monkeypatch.setattr(uvicorn, "run", lambda app, host, port, log_level: runs.append((host, port, log_level)))
     server_app.main(["--host", "127.0.0.1", "--port", "8379"])
     assert runs == [("127.0.0.1", 8379, "warning")]
+
+
+def test_a_still_has_looks_and_realistic_says_what_it_needs(stocked: TestClient, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.delenv("THREEDEE_BLENDER_PYTHON", raising=False)
+    assert stocked.get("/api/models/3/still.png?look=flat").content[:4] == b"\x89PNG"
+    assert stocked.get("/api/v1/models/carrot/still.png?look=toon").content[:4] == b"\x89PNG"
+    refused = stocked.get("/api/models/3/still.png?look=realistic")
+    assert (refused.status_code, "Blender" in refused.json()["detail"]) == (400, True)

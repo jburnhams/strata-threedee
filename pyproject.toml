@@ -47,7 +47,7 @@ markers = [
 [tool.coverage.run]
 source = ["src/threedee"]
 branch = true
-omit = ["*/__main__.py"]
+omit = ["*/__main__.py", "*/blender/*"]  # blender/ runs only inside Blender's Python
 
 [tool.coverage.report]
 skip_empty = true

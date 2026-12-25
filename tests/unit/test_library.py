@@ -117,3 +117,12 @@ def test_a_still_is_drawn_once_and_a_lost_file_is_said(library_db: Session, monk
     assert os.stat(path).st_mtime_ns == drawn
     with pytest.raises(KeyError, match="import its pack again"):
         library.glb_path(sha)
+
+
+def test_each_look_is_cached_apart(library_db: Session, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr("threedee.realistic.draw", lambda path: b"lit")  # Blender is the true external
+    sha = library.sha_of(library_db, 1)
+    paths = {look: library.still_path(sha, look) for look in ("standard", "toon", "flat", "realistic")}
+    assert len(set(paths.values())) == 4
+    with open(paths["realistic"], "rb") as f:
+        assert f.read() == b"lit"

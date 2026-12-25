@@ -8,14 +8,14 @@ import os
 import shutil
 import sys
 from collections.abc import Sequence
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, get_args
 
 from strata_python import cli as shared
 from strata_python.clients.taxonomy import Rejected, TaxonomyClient, Unavailable
 from strata_python.model3d.export import FORMATS, Options
 from strata_python.model3d.quake2 import KINDS
 
-from threedee import __version__, db, export, importer, library, settings, taxonomy
+from threedee import __version__, db, export, importer, library, settings, taxonomy, thumbs
 
 if TYPE_CHECKING:
     from fastapi import FastAPI
@@ -142,6 +142,17 @@ def cmd_export(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_picture(args: argparse.Namespace) -> int:
+    with db.session() as s:
+        try:
+            m = library.find(s, args.name, args.variant)
+            shutil.copyfile(library.still_path(m.sha256, args.look), args.out)
+        except (KeyError, ValueError) as e:
+            sys.exit(str(e.args[0]))
+    print(args.out)
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="threedee")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -179,6 +190,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     x.add_argument("--palette", help="md2: pics/colormap.pcx or the .pak holding it (default: the setting)")
     x.add_argument("-o", "--out", required=True, help="a folder (the game's, or a mod's) or a .zip")
     x.set_defaults(fn=cmd_export)
+    pic = sub.add_parser("picture", help="draw the model a name is answered with")
+    pic.add_argument("name")
+    pic.add_argument("--variant", default="", help='how it differs from the plain thing, such as "chopped"')
+    pic.add_argument("--look", choices=get_args(thumbs.Look), default="standard")
+    pic.add_argument("-o", "--out", required=True, help="write the PNG here")
+    pic.set_defaults(fn=cmd_picture)
     shared.add_set(sub, settings.SETTINGS)
     shared.add_serve(sub, run_server, default_port=8379)
     shared.add_openapi(sub, create_app)

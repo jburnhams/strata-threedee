@@ -985,6 +985,22 @@
        "title": "Model Id",
        "type": "integer"
       }
+     },
+     {
+      "in": "query",
+      "name": "look",
+      "required": false,
+      "schema": {
+       "default": "standard",
+       "enum": [
+        "realistic",
+        "standard",
+        "toon",
+        "flat"
+       ],
+       "title": "Look",
+       "type": "string"
+      }
      }
     ],
     "responses": {
@@ -1328,6 +1344,22 @@
       "schema": {
        "default": "",
        "title": "Variant",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "look",
+      "required": false,
+      "schema": {
+       "default": "standard",
+       "enum": [
+        "realistic",
+        "standard",
+        "toon",
+        "flat"
+       ],
+       "title": "Look",
        "type": "string"
       }
      }

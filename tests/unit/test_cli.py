@@ -81,3 +81,13 @@ def test_a_model_is_written_out_for_quake(checkout: str, tmp_path: Path, capsys:
     for wrong in (["apple"], ["car", "--clip", "run"], ["car", "--clip", "run=Fly"], ["car", "--like", "gone.md2"]):
         with pytest.raises(SystemExit):
             cli.main(["export", *wrong, "-o", str(out)])
+
+
+def test_a_picture_in_a_look(checkout: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.delenv("THREEDEE_BLENDER_PYTHON", raising=False)
+    assert cli.main(["import", "shapes", "--folder", checkout]) == 0
+    out = tmp_path / "car.png"
+    assert cli.main(["picture", "car", "--look", "flat", "-o", str(out)]) == 0
+    assert out.read_bytes()[:4] == b"\x89PNG"
+    with pytest.raises(SystemExit, match="Blender"):
+        cli.main(["picture", "car", "--look", "realistic", "-o", str(out)])
