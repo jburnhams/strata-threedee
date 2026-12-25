@@ -977,7 +977,7 @@ export interface operations {
     get_file_api_models__model_id__model_glb_get: {
         parameters: {
             query?: {
-                detail?: "full" | "medium" | "low";
+                detail?: ("full" | "medium" | "low") | null;
             };
             header?: never;
             path: {
@@ -1185,7 +1185,7 @@ export interface operations {
         parameters: {
             query?: {
                 variant?: string;
-                detail?: "full" | "medium" | "low";
+                detail?: ("full" | "medium" | "low") | null;
             };
             header?: never;
             path: {
@@ -1285,7 +1285,7 @@ export interface operations {
     get_instance_file_api_v1_instances__model_id__model_glb_get: {
         parameters: {
             query?: {
-                detail?: "full" | "medium" | "low";
+                detail?: ("full" | "medium" | "low") | null;
             };
             header?: never;
             path: {
@@ -1425,7 +1425,7 @@ export interface operations {
         parameters: {
             query?: {
                 variant?: string;
-                detail?: "full" | "medium" | "low";
+                detail?: ("full" | "medium" | "low") | null;
             };
             header?: never;
             path: {

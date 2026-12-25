@@ -23,8 +23,9 @@ For the other apps, by name (404 when there is none, so the caller can use a pic
     GET  /api/v1/models/{name}/still.png?variant=&look=
     GET  /api/v1/models/{name}/export?variant=&format=&kind=&skin=&height=
 
-A model's file, still and export (here and under /api/v1/) also take `detail=medium` or `low`: a copy with fewer
-triangles (`detail`), for the models that have levels.
+A model's file, still and export (here and under /api/v1/) also take `detail=full`, `medium` or `low`, the lighter two
+being copies with fewer triangles (`detail`) for the models that have levels. With none asked for, a file is sent medium
+(it is for a web viewer), and a still or an export is made from the full model.
 
 Every other path serves the web app (`server/static/index.html` when built with `cd web && npm run build`, else the
 plain stand-in `landing.html`). The routes are typed, so `./threedee openapi` writes `web/openapi.json` and the web
@@ -119,8 +120,8 @@ def create_app() -> FastAPI:
         return library.detail(s, model_id)
 
     @app.get("/api/models/{model_id}/model.glb", response_class=FileResponse, responses=_binary(GLB))
-    def get_file(model_id: int, s: DbSession, detail: Level = "full") -> FileResponse:
-        path = library.glb_path(library.sha_of(s, model_id), detail)
+    def get_file(model_id: int, s: DbSession, detail: Level | None = None) -> FileResponse:
+        path = library.web_glb_path(library.sha_of(s, model_id), detail)
         return FileResponse(path, media_type=GLB, headers={"Cache-Control": FOREVER})
 
     @app.get("/api/models/{model_id}/still.png", response_class=FileResponse, responses=_binary(PNG))
@@ -174,8 +175,8 @@ def create_app() -> FastAPI:
         return library.find(s, name, variant)
 
     @app.get("/api/v1/models/{name}/model.glb", response_class=FileResponse, responses=_binary(GLB))
-    def get_named_file(name: str, s: DbSession, variant: str = "", detail: Level = "full") -> FileResponse:
-        path = library.glb_path(library.find(s, name, variant).sha256, detail)
+    def get_named_file(name: str, s: DbSession, variant: str = "", detail: Level | None = None) -> FileResponse:
+        path = library.web_glb_path(library.find(s, name, variant).sha256, detail)
         return FileResponse(path, media_type=GLB, headers={"Cache-Control": BY_NAME})
 
     @app.get("/api/v1/models/{name}/still.png", response_class=FileResponse, responses=_binary(PNG))
@@ -191,8 +192,8 @@ def create_app() -> FastAPI:
         return FileResponse(path, media_type=PNG, headers={"Cache-Control": BY_NAME})
 
     # By id. A concept's answer changes when a model is approved, so it is held only briefly; one model never does.
-    def glb(sha256: str, detail: Level, cache: str) -> FileResponse:
-        return FileResponse(library.glb_path(sha256, detail), media_type=GLB, headers={"Cache-Control": cache})
+    def glb(sha256: str, detail: Level | None, cache: str) -> FileResponse:
+        return FileResponse(library.web_glb_path(sha256, detail), media_type=GLB, headers={"Cache-Control": cache})
 
     def still(sha256: str, look: thumbs.Look, size: int | None, detail: Level, cache: str) -> FileResponse:
         path = library.still_path(sha256, look, size, detail)
@@ -203,7 +204,7 @@ def create_app() -> FastAPI:
         return library.of_concept(s, concept_id, variant)
 
     @app.get("/api/v1/concepts/{concept_id}/model.glb", response_class=FileResponse, responses=_binary(GLB))
-    def get_concept_file(concept_id: int, s: DbSession, variant: str = "", detail: Level = "full") -> FileResponse:
+    def get_concept_file(concept_id: int, s: DbSession, variant: str = "", detail: Level | None = None) -> FileResponse:
         return glb(library.of_concept(s, concept_id, variant).sha256, detail, BY_NAME)
 
     @app.get("/api/v1/concepts/{concept_id}/still.png", response_class=FileResponse, responses=_binary(PNG))
@@ -222,7 +223,7 @@ def create_app() -> FastAPI:
         return library.instance(s, model_id)
 
     @app.get("/api/v1/instances/{model_id}/model.glb", response_class=FileResponse, responses=_binary(GLB))
-    def get_instance_file(model_id: int, s: DbSession, detail: Level = "full") -> FileResponse:
+    def get_instance_file(model_id: int, s: DbSession, detail: Level | None = None) -> FileResponse:
         return glb(library.instance(s, model_id).sha256, detail, FOREVER)
 
     @app.get("/api/v1/instances/{model_id}/still.png", response_class=FileResponse, responses=_binary(PNG))

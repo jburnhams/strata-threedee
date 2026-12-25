@@ -110,6 +110,10 @@ def test_the_server_gives_each_level_and_compares_candidates(stocked: TestClient
     assert levels[2]["triangles"] < levels[0]["triangles"]
     for path in ("/api/models/5/model.glb", "/api/v1/models/toy/model.glb"):
         assert triangles(stocked.get(path, params={"detail": "low"}).content) == levels[2]["triangles"]
+        assert triangles(stocked.get(path, params={"detail": "full"}).content) == levels[0]["triangles"]
+        assert triangles(stocked.get(path).content) == levels[1]["triangles"]  # a viewer is sent medium unasked
+    textured = stocked.get("/api/models/1/model.glb")  # no levels: the file as it is, not an error
+    assert textured.content == stocked.get("/api/models/1/model.glb", params={"detail": "full"}).content
     for path in ("/api/models/5/still.png", "/api/v1/models/toy/still.png"):
         assert stocked.get(path, params={"detail": "medium"}).content[:4] == b"\x89PNG"
     for path in ("/api/models/5/export", "/api/v1/models/toy/export"):
