@@ -2,6 +2,12 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-26 (push anything on wheels)
+
+**Take strata-react 3.14.0 (branch `claude/project-thread-db51p5`).** Asked: a general vehicle mode.
+
+- `web/package.json`, `web/package-lock.json`: strata-react 3.14.0, whose Physics view pushes and steers a model with a wheel on the floor (jburnhams/strata-react#674).
+
 ## 2026-12-25 (grab a model on any screen)
 
 **Take strata-react 3.13.0 (branch `claude/project-thread-db51p5`).** On screens with a device pixel ratio above 1, a drag in the Physics view turned the camera instead of taking hold.
