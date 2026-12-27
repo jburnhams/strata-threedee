@@ -52,7 +52,7 @@ class Entry(_Strict):
     # Read this instead of the pack's own file, when another copy is better: the pack's animals are still, and the same
     # maker's rigged ones are elsewhere. `file` stays the model's identity, so the new one supersedes the old.
     url: str = Field(default="", pattern=r"^(https://raw\.githubusercontent\.com/[^/]+/[^/]+/[0-9a-f]{40}/.+)?$")
-    size: real.Size | None = None  # from sizes.txt (`packs`), never written in a pack
+    size: real.Size | None = None  # from strata-taxonomy world facts (`packs`), never written in a pack
 
     @field_validator("url")
     @classmethod
@@ -75,7 +75,7 @@ class Manifest(_Strict):
         False  # said only of a pack whose sizes were checked: most are made to look right together, not to scale
     )
     review: bool = False  # true: nothing of it is served until a person approves it
-    own_physics: bool = False  # the files are already in metres with their physics and joints: sizes.txt is not applied
+    own_physics: bool = False  # the files are already in metres with their physics and joints: world sizes are skipped
     models: list[Entry]
 
 

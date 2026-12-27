@@ -53,7 +53,7 @@ uv run python -m assets.fetch --out build/usdcraft
 uv run threedee import usdcraft --folder build/usdcraft   # filed as candidates, for review
 ```
 
-A model with its own `url` in a pack is fetched from there even with `--folder`, and one with no size in `sizes.txt` goes in as it is. Every import writes each sized model to its real size with draft glTF physics ([docs/overview.md](docs/overview.md)), so a new model in a pack needs a line in `sizes.txt`. `threedee import SLUG --folder DIR` reads a pack from a checkout instead. `threedee packs` lists the packs and `threedee search chopped carrot` looks through what was imported.
+A model with its own `url` in a pack is fetched from there even with `--folder`, and one with no size in `strata-taxonomy` goes in as it is. Every import writes each sized model to its real size with draft glTF physics ([docs/overview.md](docs/overview.md)), so a new model in a pack needs world facts in `strata-taxonomy` (or `sizes()` text passed directly). `threedee import SLUG --folder DIR` reads a pack from a checkout instead. `threedee packs` lists the packs and `threedee search chopped carrot` looks through what was imported.
 
 ## For another app
 

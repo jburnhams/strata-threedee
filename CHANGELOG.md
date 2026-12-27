@@ -2,6 +2,13 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (read real sizes directly from strata-taxonomy)
+
+- `pyproject.toml`, `uv.lock`: upgraded `strata-python` to `>=1.7.0,<2` (which prefers the newest equal-standing approved asset over the oldest).
+- `src/threedee/real.py`, `src/threedee/importer.py`: read real-world dimensions and masses directly from `strata-taxonomy` world facts via `VOCABULARY.all()` (`sizes_from_concepts`, `FLAG_SIZE` default for flags), removing the duplicate bundled `src/threedee/sizes.txt`.
+- `README.md`, `docs/overview.md`: updated sizing docs and noted newest-wins tie-breaking for approved models.
+- `tests/unit/test_real.py`, `tests/unit/test_detail.py`, `tests/unit/test_importer.py`, `tests/unit/test_library.py`: updated sizing tests to seed `MemoryTaxonomy` world facts and aligned tie-break assertions with `strata-python 1.7.0`.
+
 ## 2026-12-26 (push anything on wheels)
 
 **Take strata-react 3.14.0 (branch `claude/project-thread-db51p5`).** Asked: a general vehicle mode.

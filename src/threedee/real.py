@@ -1,14 +1,16 @@
 """Making a model its real size, and saying how it behaves as a solid.
 
-Packs are drawn to look right beside each other, not to scale, so `sizes.txt` says how big each thing really is and
-`fit` rewrites the file in metres, standing on the floor, with the draft glTF physics extensions
+Packs are drawn to look right beside each other, not to scale, so `strata-taxonomy` world facts say how big each thing
+really is and `fit` rewrites the file in metres, standing on the floor, with the draft glTF physics extensions
 (KHR_physics_rigid_bodies over KHR_implicit_shapes, https://github.com/KhronosGroup/glTF/pull/2424; still a draft, so
 neither is listed as required and a reader that does not know them shows the model as before)."""
 
+from collections.abc import Iterable
 from dataclasses import dataclass
-from importlib import resources
 from typing import Any
 
+from strata_python.assets.referenced import Vocabulary
+from strata_python.clients.taxonomy import Concept, WorldFacts
 from strata_python.model3d import gltf
 
 SHAPES, PHYSICS = "KHR_implicit_shapes", "KHR_physics_rigid_bodies"
@@ -25,10 +27,45 @@ class Size:
     kg: float  # 0: it never moves
 
 
-def sizes(text: str | None = None) -> dict[tuple[str, str], Size]:
-    """(name, variant) -> size, from `sizes.txt`. ("flag:*", "") stands for every flag."""
+FLAG_SIZE = Size("l", 1.5, 1.0)
+
+
+def sizes_from_concepts(concepts: Iterable[Concept]) -> dict[tuple[str, str], Size]:
+    """Extract valid `(name, variant) -> Size` entries from `strata-taxonomy` concepts' world facts."""
+    out: dict[tuple[str, str], Size] = {}
+    for concept in concepts:
+        records: list[tuple[str, WorldFacts]] = []
+        if concept.world is not None:
+            records.append(("", concept.world))
+        for variant, facts in concept.world_variants.items():
+            records.append((variant, facts))
+        for variant, facts in records:
+            if (
+                facts.measure in MEASURES
+                and facts.size_m is not None
+                and facts.size_m > 0
+                and facts.mass_kg is not None
+                and facts.mass_kg >= 0
+            ):
+                size = Size(facts.measure, facts.size_m, facts.mass_kg)
+                out[(concept.name, variant)] = size
+                var_tags = set(variant.split())
+                for alias in concept.names:
+                    alias_tags = set(alias.tags.split())
+                    if alias_tags <= var_tags:
+                        remaining = " ".join(sorted(var_tags - alias_tags))
+                        out.setdefault((alias.text, remaining), size)
+    return out
+
+
+def sizes(text: str | None = None, *, vocabulary: Vocabulary | None = None) -> dict[tuple[str, str], Size]:
+    """(name, variant) -> size, read directly from `strata-taxonomy` world facts (or parsed from explicit `text`)."""
     if text is None:
-        text = (resources.files("threedee") / "sizes.txt").read_text("utf-8")
+        if vocabulary is None:
+            from threedee.library import VOCABULARY
+
+            vocabulary = VOCABULARY
+        return sizes_from_concepts(vocabulary.all())
     out: dict[tuple[str, str], Size] = {}
     for line in text.splitlines():
         if not line.strip() or line.startswith("#"):
@@ -48,7 +85,7 @@ def sizes(text: str | None = None) -> dict[tuple[str, str], Size]:
 
 def size_of(table: dict[tuple[str, str], Size], name: str, variant: str) -> Size | None:
     if name.startswith("flag:"):
-        return table.get(("flag:*", ""))
+        return table.get(("flag:*", ""), FLAG_SIZE)
     return table.get((name, variant))
 
 

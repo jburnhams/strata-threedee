@@ -104,7 +104,8 @@ def test_the_server_gives_each_level_and_compares_candidates(stocked: TestClient
     with db.session() as s:
         assert importer.load(s, "toys", a_toy_pack(), lambda _: data).skipped == []
         assert importer.load(s, "more", a_toy_pack(), lambda _: detail.lighten(data, "low")).skipped == []
-    assert real.sizes()  # sizes.txt is not applied to a pack with its own physics
+    assert real.size_of(real.sizes(), "flag:peru", "") == real.FLAG_SIZE  # own_physics packs skip Taxonomy sizing
+    stocked.post("/api/models/5/decision", json={"action": "prefer"})
     levels = stocked.get("/api/models/5").json()["levels"]
     assert [v["level"] for v in levels] == ["full", "medium", "low"]
     assert levels[2]["triangles"] < levels[0]["triangles"]
