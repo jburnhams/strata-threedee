@@ -7,7 +7,7 @@ from shapes import box
 from strata_python.model3d import gltf
 
 from modelkit import Material, Model, cylinder, glb, sphere
-from threedee import db, detail, importer, real, settings
+from threedee import db, detail, importer, settings
 
 RED = Material("red", (0.8, 0.1, 0.1))
 
@@ -99,15 +99,21 @@ def a_toy_pack() -> importer.Manifest:
     )
 
 
-def test_the_server_gives_each_level_and_compares_candidates(stocked: TestClient):
+def test_the_server_gives_each_level_and_compares_candidates(stocked: TestClient, taxonomy):
+    from strata_python.clients.taxonomy import Concept, WorldFacts
+
+    taxonomy.put(Concept(99, "toy", world=WorldFacts(measure="h", size_m=99.0, mass_kg=500.0)))
     data = a_toy()
     with db.session() as s:
         assert importer.load(s, "toys", a_toy_pack(), lambda _: data).skipped == []
         assert importer.load(s, "more", a_toy_pack(), lambda _: detail.lighten(data, "low")).skipped == []
-    assert real.sizes()  # sizes.txt is not applied to a pack with its own physics
+    stocked.post("/api/models/5/decision", json={"action": "prefer"})
     levels = stocked.get("/api/models/5").json()["levels"]
     assert [v["level"] for v in levels] == ["full", "medium", "low"]
     assert levels[2]["triangles"] < levels[0]["triangles"]
+    assert gltf.Glb(stocked.get("/api/models/5/model.glb", params={"detail": "full"}).content).size == pytest.approx(
+        gltf.Glb(data).size
+    )  # own_physics packs keep their original dimensions even when Taxonomy has a size for the concept
     for path in ("/api/models/5/model.glb", "/api/v1/models/toy/model.glb"):
         assert triangles(stocked.get(path, params={"detail": "low"}).content) == levels[2]["triangles"]
         assert triangles(stocked.get(path, params={"detail": "full"}).content) == levels[0]["triangles"]

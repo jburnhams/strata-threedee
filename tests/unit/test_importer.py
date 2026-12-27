@@ -90,7 +90,8 @@ def test_an_alias_names_one_thing_and_a_second_pack_can_use_it(library_db: Sessi
     r = importer.load(library_db, "more", a_pack(title="More", models=entries), reader())
     assert r.skipped == ["carrot: 'carrot' already means carrot."]
     assert library.detail(library_db, 5).name == "car"
-    assert library.find(library_db, "car").id == 3  # the first pack's car is still the one the name gets
+    assert library.detail(library_db, 3).status == "approved"
+    assert library.find(library_db, "car").id == 5  # newest approved model wins until another is preferred
 
 
 def test_only_free_licences_are_taken(db_session: Session):

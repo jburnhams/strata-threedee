@@ -61,14 +61,14 @@ def test_a_rejected_model_is_not_answered_with(library_db: Session):
 
 def test_a_person_chooses_which_model_a_name_gets(library_db: Session):
     importer.load(library_db, "more", a_pack(models=[ENTRIES[0]]), reader())
-    assert library.find(library_db, "carrot").id == 1
-    assert [library.detail(library_db, n).answers for n in (1, 2, 5)] == [True, True, False]  # 2 for "carrot, chopped"
-    assert library.decide(library_db, 5, "prefer").answers
     assert library.find(library_db, "carrot").id == 5
-    assert not library.detail(library_db, 1).answers
-    turn_down(library_db, 1)
+    assert [library.detail(library_db, n).answers for n in (1, 2, 5)] == [False, True, True]  # 2 for "carrot, chopped"
+    assert library.decide(library_db, 1, "prefer").answers
+    assert library.find(library_db, "carrot").id == 1
+    assert not library.detail(library_db, 5).answers
+    turn_down(library_db, 5)
     with pytest.raises(ValueError, match="Only an approved model can be preferred"):
-        library.decide(library_db, 1, "prefer")
+        library.decide(library_db, 5, "prefer")
 
 
 def test_a_file_that_declares_a_vehicle_says_so_on_its_own_page(library_db: Session):
@@ -78,6 +78,9 @@ def test_a_file_that_declares_a_vehicle_says_so_on_its_own_page(library_db: Sess
     doc["scenes"][0]["extras"] = {"strata": {"vehicle": {"kind": "bicycle"}}}
     path.write_bytes(gltf.join_glb(doc, binary))
     assert library.detail(library_db, 1).vehicle == "bicycle"
+    doc["nodes"] = "not-a-list"
+    path.write_bytes(gltf.join_glb(doc, binary))
+    assert (library.detail(library_db, 1).physics, library.detail(library_db, 1).vehicle) == (False, "")
     path.unlink()
     assert library.detail(library_db, 1).vehicle == ""  # the page still opens without its file
 

@@ -5,7 +5,7 @@ import pytest
 from shapes import box
 from strata_python.model3d import gltf
 
-from threedee import importer, real
+from threedee import real
 
 
 def glb(node=None) -> bytes:
@@ -77,16 +77,33 @@ def test_a_wrong_line_of_sizes_is_refused(line: str):
         real.sizes(line)
 
 
-def test_every_model_of_every_pack_has_a_size_and_no_size_is_left_over():
+def test_sizes_come_directly_from_taxonomy_world_facts(taxonomy):
+    from strata_python.clients.taxonomy import Concept, ConceptName, WorldFacts
+
+    taxonomy.put(
+        Concept(
+            1,
+            "dog",
+            names=(ConceptName("hound", tags=""), ConceptName("puppy", tags="young")),
+            world=WorldFacts(measure="h", size_m=0.6, mass_kg=25.0),
+            world_variants={"sitting": WorldFacts(measure="h", size_m=0.45, mass_kg=25.0)},
+        )
+    )
+    taxonomy.put(Concept(2, "cloud", world=WorldFacts(measure="h", size_m=None, mass_kg=None)))
+    taxonomy.put(
+        Concept(3, "chair", world=None, world_variants={"folding": WorldFacts(measure="h", size_m=0.8, mass_kg=3.0)})
+    )
     table = real.sizes()
-    used = set()
-    for m in importer.packs().values():
-        if m.own_physics:  # made to size, with its own physics
-            continue
-        for e in m.models:
-            assert e.size is not None, (e.name, e.variant)
-            used.add(("flag:*", "") if e.name.startswith("flag:") else (e.name, e.variant))
-    assert set(table) == used
+    assert table[("dog", "")] == real.Size("h", 0.6, 25.0)
+    assert table[("hound", "")] == real.Size("h", 0.6, 25.0)
+    assert ("puppy", "") not in table
+    assert table[("dog", "sitting")] == real.Size("h", 0.45, 25.0)
+    assert table[("chair", "folding")] == real.Size("h", 0.8, 3.0)
+    assert ("cloud", "") not in table
+    assert real.size_of(table, "flag:peru", "") == real.FLAG_SIZE
+    from threedee.library import VOCABULARY
+
+    assert real.sizes(vocabulary=VOCABULARY) == table
 
 
 def test_a_flat_model_cannot_be_given_a_height():
@@ -95,7 +112,7 @@ def test_a_flat_model_cannot_be_given_a_height():
 
 
 def test_every_flag_shares_one_size():
-    table = real.sizes("l 1.5 1 = flag:*\n")
+    table = real.sizes("# flags\n\nl 1.5 1 = flag:*\n")
     assert real.size_of(table, "flag:peru", "") == real.Size("l", 1.5, 1)
     assert real.size_of(table, "kite", "") is None
 
