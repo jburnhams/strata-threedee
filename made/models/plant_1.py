@@ -286,6 +286,21 @@ def evergreen_tree():
             faces.append((1, hem + n, hem + j))
         soft(mesh(verts, faces, "#1b8a3a" if i % 2 else "#14752f"))
 
+def tree_leaf(base, direction, length, colour, vc, up, lift=0.12, width=0.62, veins=True):
+    base, d = V(base), V(direction).normalized()
+    blade(base, d, length, length * width, colour, up=up, lift=lift, fold=0.12, th=length * 0.04, n=10)
+    vein(base, d, length * 0.9, vc, up=up, lift=lift, r=length * 0.02, off=length * 0.028)
+    if veins:
+        u = V(up).normalized()
+        u = (u - d * u.dot(d)).normalized()
+        s = d.cross(u)
+        for t in (0.25, 0.45, 0.63):
+            for k in (-1, 1):
+                a = base + d * length * t + u * (lift * length * t * t + length * 0.03)
+                b = a + (d * 0.13 + s * k * width * 0.3) * length + u * length * 0.008
+                tube([a, b], [length * 0.012, length * 0.005], vc, 5)
+
+
 @model("fallen leaf")
 def fallen_leaf():
     d = V((0.8, 0.25, 0.55))
