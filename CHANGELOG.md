@@ -2,6 +2,12 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28
+
+**Fuller houses.** Asked: improve the house models, keeping their design.
+
+- **new** `made/models/storybook_houses.py`: `storybook` variants of house, cottage and cabin.
+
 ## 2026-12-27 (read real sizes directly from strata-taxonomy)
 
 - `pyproject.toml`, `uv.lock`: upgraded `strata-python` to `>=1.7.0,<2` (which prefers the newest equal-standing approved asset over the oldest).
